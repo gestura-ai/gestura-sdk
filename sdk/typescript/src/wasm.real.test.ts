@@ -12,6 +12,8 @@ import { GesturaRing, MockTransport, loadWasm } from "./index.js";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
+// Inbound frames deliberately carry the RING's protocol version (0.3.0): a
+// v0.4 host must read a v0.3 ring unchanged — the decoder never gates on it.
 function envelope(payload: unknown, sequence = 1, timestampMs = 1000): Uint8Array {
   return enc.encode(
     JSON.stringify({
@@ -39,7 +41,7 @@ const GOLDEN_FRAME_HEX =
 describe("real WASM core", () => {
   it("loads and reports the ratified version and UUID allocation", async () => {
     const wasm = await loadWasm();
-    expect(wasm.protocolVersion()).toBe("0.3.0");
+    expect(wasm.protocolVersion()).toBe("0.4.0"); // SSP v0.4, ratified 2026-09-25
     const uuids = JSON.parse(wasm.ringUuids()) as Record<string, string>;
     expect(uuids.service).toBe("e3b742d4-51c9-4f0e-9d26-7a48c1f0b9bc");
     expect(uuids.rawSensorStream).toBe("e3b742d4-51c9-4f0e-9d26-7a48c1f0b9c3");
@@ -52,7 +54,7 @@ describe("real WASM core", () => {
     expect(seq).toBe(1n);
     const written = JSON.parse(dec.decode(transport.writes.at(-1)!.bytes)) as Record<string, unknown>;
     expect(written).toMatchObject({
-      protocol_version: "0.3.0",
+      protocol_version: "0.4.0", // what a v0.4 host mints; the ring ignores the field
       message_kind: "command",
       sequence: 1,
       payload: { command_kind: "haptic", command: { pattern: { pattern_kind: "confirm" } } },

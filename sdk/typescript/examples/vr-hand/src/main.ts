@@ -80,8 +80,9 @@ function startSyntheticFeed(mock: MockTransport, sensorUuid: string, gestureUuid
       e.key === "h" ? { gesture_kind: "hold", duration_ms: 800 } :
       undefined;
     if (!g) return;
-    // The WASM decoder parses the full v0.3.0 ProtocolEnvelope — bare
-    // {gesture, confidence} JSON would decode to null and drop the event.
+    // The WASM decoder parses a full ProtocolEnvelope (any protocol_version;
+    // this mimics a v0.3 ring) — bare {gesture, confidence} JSON would decode
+    // to null and drop the event.
     sequence += 1;
     const now = Date.now();
     const envelope = {

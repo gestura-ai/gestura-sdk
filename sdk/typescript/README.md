@@ -101,7 +101,7 @@ simulator-only `slide`/`tilt` kinds are not surfaced), `sensorframe`,
 `battery` (from the battery characteristic), `statesnapshot` (trust,
 degraded modes, battery, from C1), `ack`. Both gesture wire shapes are accepted (the
 bare envelope real firmware notifies and the simulator's legacy
-`BleGestureData` wrapper). See `crates/gestura-core-ring/PROTOCOL.md` for the
+`BleGestureData` wrapper). See `docs/PROTOCOL.md` (repo root) for the
 full mapping and the Matter Generic Switch alignment.
 
 `timestampMs` on gestures and snapshots is **device uptime**, never epoch

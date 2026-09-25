@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+    branches: [ '**' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  NODE_VERSION: 'lts/*'
+  # Pinned toolchain — the single source of truth for every job below, so a
+  # new clippy lint cannot fail `-D warnings` on untouched code the day a new
+  # Rust ships. Bump deliberately.
+  RUST_VERSION: '1.95.0'
+
+jobs:
+  rust:
+    name: Protocol crate (native, wasm32, schemas, vectors)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14, windows-2022]
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Rust (with wasm32 target)
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: ${{ env.RUST_VERSION }}
+        targets: wasm32-unknown-unknown
+        components: rustfmt, clippy
+
+    - name: Cache Rust dependencies
+      uses: Swatinem/rust-cache@v2
+      with:
+        prefix-key: "v1-rust-${{ env.RUST_VERSION }}"
+
+    - name: Format
+      run: cargo fmt --all -- --check
+
+    - name: Clippy (all features, all targets)
+      run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+    - name: Tests (no features, then all features — vectors + schema drift)
+      run: |
+        cargo test --workspace
+        cargo test --workspace --all-features
+
+    - name: wasm32 typecheck (the TypeScript SDK's core)
+      run: |
+        cargo check -p gestura-protocol --features wasm --target wasm32-unknown-unknown
+        cargo check -p gestura-protocol --features wasm,hash --target wasm32-unknown-unknown
+
+    - name: Generated files are what the crate would write
+      if: matrix.os == 'ubuntu-latest'
+      run: |
+        cargo run -q -p gestura-protocol --features hash --example gen-vectors
+        cargo run -q -p gestura-protocol --features schema --example gen-schemas
+        git diff --exit-code -- conformance schemas registry
+
+  sdk:
+    name: Ring SDK (WASM + TypeScript)
+    runs-on: ubuntu-latest
+    # gestura-protocol compiled to wasm32, the TypeScript wrapper, its tests
+    # against the REAL core, the packed tarball installed in a clean project,
+    # and the vr-hand reference example.
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Rust (with wasm32 target)
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: ${{ env.RUST_VERSION }}
+        targets: wasm32-unknown-unknown
+
+    - name: Cache Rust dependencies
+      uses: Swatinem/rust-cache@v2
+      with:
+        prefix-key: "v1-rust-sdk-${{ env.RUST_VERSION }}-wasm32"
+        cache-all-crates: true
+
+    - name: Install wasm-pack
+      run: cargo install wasm-pack --locked
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: |
+          sdk/typescript/package-lock.json
+          sdk/typescript/examples/vr-hand/package-lock.json
+
+    - name: Build SDK (wasm-pack → inline → tsc)
+      working-directory: sdk/typescript
+      run: |
+        npm ci
+        npm run build
+
+    - name: SDK tests (fake core + real WASM core)
+      working-directory: sdk/typescript
+      run: npm test
+
+    - name: Pack and install the tarball in a clean project
+      working-directory: sdk/typescript
+      run: |
+        npm pack --pack-destination "$RUNNER_TEMP"
+        tgz=$(ls "$RUNNER_TEMP"/gestura-ring-sdk-*.tgz)
+        tar tzf "$tgz" | grep -q 'package/wasm/gestura_protocol_inline.js' || { echo "tarball is missing the WASM core"; exit 1; }
+        ! tar tzf "$tgz" | grep -q '\.test\.' || { echo "tarball contains test files"; exit 1; }
+        mkdir -p "$RUNNER_TEMP/consumer" && cd "$RUNNER_TEMP/consumer"
+        npm init -y > /dev/null
+        npm install "$tgz"
+        cat > smoke.mjs <<'JS'
+        import { GesturaRing, MockTransport } from "@gestura/ring-sdk";
+        const t = new MockTransport();
+        const ring = await GesturaRing.open({ transport: t });
+        const seq = await ring.sendHaptic("tick");
+        if (seq !== 1n || t.writes.length !== 1) throw new Error("haptic encode failed");
+        if (ring.protocolVersion !== "0.4.0") throw new Error(`unexpected protocol version ${ring.protocolVersion}`);
+        console.log("consumer smoke ok, protocol", ring.protocolVersion);
+        JS
+        node smoke.mjs
+
+    - name: Build vr-hand example (plain Vite, no WASM plugin)
+      working-directory: sdk/typescript/examples/vr-hand
+      run: |
+        npm ci
+        npm run typecheck
+        npm run build
+
+  security:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: ${{ env.RUST_VERSION }}
+    - name: cargo audit
+      run: |
+        cargo install cargo-audit --locked
+        cargo audit
