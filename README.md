@@ -14,7 +14,7 @@ Everything here is the canonical source of truth: the ring firmware and the simu
 | [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | The protocol reference (GATT allocation, envelopes, vocabularies, trust, C3 byte map). | canonical |
 | [`docs/ssp-v0.4-intent-layer.md`](docs/ssp-v0.4-intent-layer.md) | The ratified v0.4 design: why an intent layer, types, core vocabulary, binding profiles, router contract, safety classes, BLE target device class, landing plan. | ratified 2026-09-25 |
 
-Planned in this repo (see the landing plan in the v0.4 doc): `crates/gestura-intent` (core vocabulary, binding profiles, resolver, policy, result→haptic — pure and WASM-clean, exported to TS/Python), Python bindings, and `gestura-target-c` for embedded targets once the firmware's `device_core` is opened.
+Planned in this repo (see the landing plan in the v0.4 doc; `sdk/python/PLAN.md` is the Python SDK plan): `crates/gestura-intent` (core vocabulary, binding profiles, resolver, policy, result→haptic — pure and WASM-clean, exported to TS/Python), Python bindings, and `gestura-target-c` for embedded targets once the firmware's `device_core` is opened.
 
 ## Build
 
