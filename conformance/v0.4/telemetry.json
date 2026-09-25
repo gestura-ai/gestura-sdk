@@ -1,0 +1,17 @@
+{
+  "protocol_version": "0.4.0",
+  "message_kind": "event",
+  "message_id": "node-0042",
+  "sequence": 42,
+  "timestamp_ms": 61500,
+  "payload": {
+    "event_kind": "telemetry",
+    "event": {
+      "target_id": "vehicle:nova-1964",
+      "values": {
+        "coolant_temp_c": 88.5
+      },
+      "device_uptime_ms": 61500
+    }
+  }
+}

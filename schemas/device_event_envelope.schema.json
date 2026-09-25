@@ -1,0 +1,920 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProtocolEnvelope",
+  "description": "Versioned envelope shared by all simulator/ring transports.",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string"
+    },
+    "message_kind": {
+      "$ref": "#/$defs/ProtocolMessageKind"
+    },
+    "payload": {
+      "$ref": "#/$defs/DeviceEvent"
+    },
+    "protocol_version": {
+      "type": "string"
+    },
+    "sequence": {
+      "description": "Per-session sequence value. `0` means unsequenced.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "timestamp_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "protocol_version",
+    "message_kind",
+    "message_id",
+    "sequence",
+    "timestamp_ms",
+    "payload"
+  ],
+  "$defs": {
+    "AckPayload": {
+      "description": "Command acknowledgement payload (v0.3.0). `sequence` correlates to the\ncommand envelope's sequence value, making trust denials visible to the\nhost instead of writes silently vanishing.",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "status": {
+          "$ref": "#/$defs/AckStatus"
+        }
+      },
+      "required": [
+        "sequence",
+        "status"
+      ]
+    },
+    "AckStatus": {
+      "description": "Ack status for command acknowledgements (v0.3.0).",
+      "type": "string",
+      "enum": [
+        "ok",
+        "denied",
+        "error"
+      ]
+    },
+    "ActionSpec": {
+      "description": "One action a target accepts (§2 Manifest).",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "max_ttl_ms": {
+          "description": "Max age the target accepts; the router clamps `ttl_ms` to this.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "min_trust": {
+          "description": "Minimum ring trust the TARGET requires (it enforces this itself).",
+          "$ref": "#/$defs/TrustState"
+        },
+        "params_schema": {
+          "description": "JSON Schema for `params` (draft 2020-12 subset: object / number /\nstring / boolean / enum).",
+          "default": {
+            "type": "object"
+          }
+        },
+        "requires": {
+          "description": "Interlocks the target evaluates before acting (e.g.\n`vehicle.stationary` for an engine cut-off); names are target-defined.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "safety": {
+          "$ref": "#/$defs/SafetyClass"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "title",
+        "safety",
+        "min_trust",
+        "max_ttl_ms"
+      ]
+    },
+    "Alert": {
+      "description": "An alert from a target. Carried as `DeviceEvent::Alert`.",
+      "type": "object",
+      "properties": {
+        "device_uptime_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "key": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/AlertSeverity"
+        },
+        "target_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_id",
+        "key",
+        "severity",
+        "message",
+        "device_uptime_ms"
+      ]
+    },
+    "AlertSeverity": {
+      "description": "Severity of an alert; the router maps it to a haptic (§6).",
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "critical"
+      ]
+    },
+    "AlertSpec": {
+      "description": "An alert key a target can raise.",
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "key": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/AlertSeverity"
+        }
+      },
+      "required": [
+        "key",
+        "severity"
+      ]
+    },
+    "BatterySnapshot": {
+      "description": "Battery snapshot payload (protocol shape).",
+      "type": "object",
+      "properties": {
+        "health": {
+          "type": "string"
+        },
+        "is_charging": {
+          "type": "boolean"
+        },
+        "level_percent": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "temperature_celsius": {
+          "type": "number",
+          "format": "float"
+        },
+        "time_remaining_minutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "voltage": {
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "level_percent",
+        "is_charging",
+        "voltage",
+        "temperature_celsius",
+        "health"
+      ]
+    },
+    "DegradedMode": {
+      "description": "Degraded conditions that can gate privileged behavior.",
+      "type": "string",
+      "enum": [
+        "low_battery",
+        "sensor_fault",
+        "firmware_mismatch",
+        "operator_blocked"
+      ]
+    },
+    "DeviceEvent": {
+      "description": "Transport-agnostic device → host events: the ring's (and simulator's)\nv0.3.0 events plus the v0.4 target events.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/SemanticGestureEvent"
+            },
+            "event_kind": {
+              "type": "string",
+              "const": "gesture"
+            }
+          },
+          "required": [
+            "event_kind",
+            "event"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/BatterySnapshot"
+            },
+            "event_kind": {
+              "type": "string",
+              "const": "battery"
+            }
+          },
+          "required": [
+            "event_kind",
+            "event"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/DeviceStateSnapshot"
+            },
+            "event_kind": {
+              "type": "string",
+              "const": "state_snapshot"
+            }
+          },
+          "required": [
+            "event_kind",
+            "event"
+          ]
+        },
+        {
+          "description": "v0.3.0: acknowledgement of a host command (firmware emits it on C1).",
+          "type": "object",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/AckPayload"
+            },
+            "event_kind": {
+              "type": "string",
+              "const": "ack"
+            }
+          },
+          "required": [
+            "event_kind",
+            "event"
+          ]
+        },
+        {
+          "description": "v0.4: outcome of an intent, target → host (`event_kind: \"intent_result\"`).",
+          "type": "object",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/IntentResult"
+            },
+            "event_kind": {
+              "type": "string",
+              "const": "intent_result"
+            }
+          },
+          "required": [
+            "event_kind",
+            "event"
+          ]
+        },
+        {
+          "description": "v0.4: telemetry sample(s), target → host.",
+          "type": "object",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/Telemetry"
+            },
+            "event_kind": {
+              "type": "string",
+              "const": "telemetry"
+            }
+          },
+          "required": [
+            "event_kind",
+            "event"
+          ]
+        },
+        {
+          "description": "v0.4: alert, target → host.",
+          "type": "object",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/Alert"
+            },
+            "event_kind": {
+              "type": "string",
+              "const": "alert"
+            }
+          },
+          "required": [
+            "event_kind",
+            "event"
+          ]
+        },
+        {
+          "description": "v0.4: a target's full self-description (in-process / MCP / socket\ntransports).",
+          "type": "object",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/Manifest"
+            },
+            "event_kind": {
+              "type": "string",
+              "const": "manifest"
+            }
+          },
+          "required": [
+            "event_kind",
+            "event"
+          ]
+        },
+        {
+          "description": "v0.4: a BLE node's ≤ 512 B self-description (`event_kind:\n\"manifest_ref\"`); the host resolves the manifest from its cache or\nthe registry, or walks the chunked read.",
+          "type": "object",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/ManifestRef"
+            },
+            "event_kind": {
+              "type": "string",
+              "const": "manifest_ref"
+            }
+          },
+          "required": [
+            "event_kind",
+            "event"
+          ]
+        }
+      ]
+    },
+    "DeviceStateSnapshot": {
+      "description": "Full device-state snapshot (v0.3.0: typed; previously consumed loosely).",
+      "type": "object",
+      "properties": {
+        "battery": {
+          "$ref": "#/$defs/BatterySnapshot"
+        },
+        "degraded_modes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DegradedMode"
+          }
+        },
+        "firmware_version": {
+          "type": "string"
+        },
+        "privileged_actions_enabled": {
+          "type": "boolean"
+        },
+        "protocol_version": {
+          "type": "string"
+        },
+        "revocation_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trust_state": {
+          "$ref": "#/$defs/TrustState"
+        }
+      },
+      "required": [
+        "battery",
+        "trust_state",
+        "degraded_modes",
+        "firmware_version",
+        "protocol_version",
+        "privileged_actions_enabled"
+      ]
+    },
+    "IntentResult": {
+      "description": "What happened (§2). Carried as `DeviceEvent::IntentResult`\n(`event_kind: \"intent_result\"`) target → host; correlates by `intent_id`.\nGap detection on lossy transports uses the envelope `sequence`.",
+      "type": "object",
+      "properties": {
+        "data": {
+          "default": null
+        },
+        "feedback": {
+          "description": "Haptic the router should play; targets MAY suggest, the router\ndecides (it owns the ring connection).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SemanticHapticPattern"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "intent_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "status": {
+          "$ref": "#/$defs/IntentStatus"
+        }
+      },
+      "required": [
+        "intent_id",
+        "status"
+      ]
+    },
+    "IntentStatus": {
+      "description": "Outcome of an intent (§2).",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ok",
+            "denied",
+            "failed",
+            "unroutable",
+            "expired"
+          ]
+        },
+        {
+          "description": "The target wants an explicit `core.confirm` with `pending_ref` set to\nthis intent's id before it acts (the confirmation loop, §6).",
+          "type": "string",
+          "const": "needs_confirmation"
+        }
+      ]
+    },
+    "Manifest": {
+      "description": "A target's self-description (§2). Doubles as an LLM tool schema. Carried\nas `DeviceEvent::Manifest` (`event_kind: \"manifest\"`) on in-process, MCP\nand socket transports; BLE nodes expose a [`ManifestRef`] instead (§8).",
+      "type": "object",
+      "properties": {
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ActionSpec"
+          }
+        },
+        "alerts": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AlertSpec"
+          }
+        },
+        "class": {
+          "description": "`vehicle` | `app` | `mcp` | `agent` | …",
+          "type": "string"
+        },
+        "manifest_version": {
+          "description": "Monotonic per target; a `ManifestRef` points at one of these.",
+          "type": "integer",
+          "format": "uint32",
+          "default": 1,
+          "minimum": 0
+        },
+        "name": {
+          "type": "string"
+        },
+        "protocol_version": {
+          "description": "Protocol version the target speaks (`0.4.0`).",
+          "type": "string"
+        },
+        "target_id": {
+          "description": "e.g. `vehicle:nova-1964`, `app:gestura.assistant`.",
+          "type": "string"
+        },
+        "telemetry": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TelemetrySpec"
+          }
+        }
+      },
+      "required": [
+        "target_id",
+        "class",
+        "name",
+        "protocol_version",
+        "actions"
+      ]
+    },
+    "ManifestRef": {
+      "description": "Small, fixed-size pointer to a manifest (decision §10.4), so a BLE node can\ndescribe itself inside one ATT read (≤ 512 B) and the host can decide\nwhether it already holds the full manifest (cache / registry) before\nfalling back to the chunked read. Carried as `DeviceEvent::ManifestRef`\n(`event_kind: \"manifest_ref\"`).",
+      "type": "object",
+      "properties": {
+        "manifest_version": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "sha256": {
+          "description": "SHA-256 of [`Manifest::canonical_json`], lowercase hex.",
+          "type": "string"
+        },
+        "size": {
+          "description": "Byte length of that JSON — lets the host size the chunk fetch.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "target_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_id",
+        "manifest_version",
+        "sha256",
+        "size"
+      ]
+    },
+    "ProtocolMessageKind": {
+      "description": "Whether an envelope carries an event or a command payload.",
+      "type": "string",
+      "enum": [
+        "event",
+        "command"
+      ]
+    },
+    "SafetyClass": {
+      "description": "Safety class of an action (§7): drives trust, TTL and interlock policy on\nboth the host and the target.",
+      "oneOf": [
+        {
+          "description": "Read telemetry, \"how hot is she running\".",
+          "type": "string",
+          "const": "info"
+        },
+        {
+          "description": "Cutouts, volume, lights.",
+          "type": "string",
+          "const": "comfort"
+        },
+        {
+          "description": "Overdrive, ignition inhibit, engine cut-off — a false positive is\ndangerous, not annoying.",
+          "type": "string",
+          "const": "motion"
+        }
+      ]
+    },
+    "SemanticGesture": {
+      "description": "Semantic gesture kind shared across adapters.\n\nv0.3.0: `swipe` and `rotate` are the device-truth kinds (the ring emits\nSWIPE_LEFT/RIGHT and ROTATE_CW/CCW); `slide` and `tilt` are simulator-only\nkinds produced by the simulator's pad/tilt UI.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "gesture_kind": {
+              "type": "string",
+              "const": "tap"
+            }
+          },
+          "required": [
+            "gesture_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "gesture_kind": {
+              "type": "string",
+              "const": "double_tap"
+            }
+          },
+          "required": [
+            "gesture_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "duration_ms": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "gesture_kind": {
+              "type": "string",
+              "const": "hold"
+            }
+          },
+          "required": [
+            "gesture_kind",
+            "duration_ms"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "$ref": "#/$defs/SemanticSwipeDirection"
+            },
+            "gesture_kind": {
+              "type": "string",
+              "const": "swipe"
+            }
+          },
+          "required": [
+            "gesture_kind",
+            "direction"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "$ref": "#/$defs/SemanticRotateDirection"
+            },
+            "gesture_kind": {
+              "type": "string",
+              "const": "rotate"
+            }
+          },
+          "required": [
+            "gesture_kind",
+            "direction"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "$ref": "#/$defs/SemanticSlideDirection"
+            },
+            "gesture_kind": {
+              "type": "string",
+              "const": "slide"
+            }
+          },
+          "required": [
+            "gesture_kind",
+            "direction"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "angle_degrees": {
+              "type": "number",
+              "format": "float"
+            },
+            "gesture_kind": {
+              "type": "string",
+              "const": "tilt"
+            }
+          },
+          "required": [
+            "gesture_kind",
+            "angle_degrees"
+          ]
+        }
+      ]
+    },
+    "SemanticGestureEvent": {
+      "description": "Semantic gesture event payload.",
+      "type": "object",
+      "properties": {
+        "confidence": {
+          "type": "number",
+          "format": "float"
+        },
+        "gesture": {
+          "$ref": "#/$defs/SemanticGesture"
+        },
+        "timestamp_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "gesture",
+        "confidence",
+        "timestamp_ms"
+      ]
+    },
+    "SemanticHapticPattern": {
+      "description": "Semantic haptic pattern (protocol shape), ratified vocabulary.\n\n`success` and `notify` are accepted when *reading* envelopes from v0.1.0\npeers (mapped to `Confirm` and `Tick` respectively) but are never emitted.\n\nv0.3.0 (Proposal B, approved): `Waveform` is first-class — `data` is\nbase64-encoded samples (NOT a JSON byte array; ~4x smaller on the wire),\n`sample_rate_hz` explicit so feel survives resampling. Soft cap 4 KiB per\nwaveform via GATT long write; the device may reject larger (BOS1921\nRAM/FIFO limits are a firmware cross-check item). Real-ring playback lands\nonly after the firmware's v0-byte-encoding → JSON/nanopb migration; the\nsimulator supports it immediately. `Custom` remains a generic pulse.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "confirm"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "error"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "tick"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "double_tick"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "description": "Base64-encoded samples: 12-bit two's-complement sent as int16\n(BOS1921 datasheet pass, 2026-07-07 — see PROTOCOL.md). Firmware\nrejects >1024 samples (device FIFO) until streaming refill lands;\nthe protocol-level cap stays 4 KiB.",
+              "type": "string"
+            },
+            "intensity": {
+              "type": "number",
+              "format": "float"
+            },
+            "pattern_kind": {
+              "type": "string",
+              "const": "waveform"
+            },
+            "sample_rate_hz": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "pattern_kind",
+            "data",
+            "sample_rate_hz",
+            "intensity"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "duration_ms": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "intensity": {
+              "type": "number",
+              "format": "float"
+            },
+            "pattern_kind": {
+              "type": "string",
+              "const": "custom"
+            }
+          },
+          "required": [
+            "pattern_kind",
+            "intensity",
+            "duration_ms"
+          ]
+        }
+      ]
+    },
+    "SemanticRotateDirection": {
+      "description": "Rotation directions.",
+      "type": "string",
+      "enum": [
+        "cw",
+        "ccw"
+      ]
+    },
+    "SemanticSlideDirection": {
+      "description": "Semantic slide directions.",
+      "type": "string",
+      "enum": [
+        "up",
+        "down",
+        "left",
+        "right"
+      ]
+    },
+    "SemanticSwipeDirection": {
+      "description": "Horizontal swipe directions (device touch strip is single-axis).",
+      "type": "string",
+      "enum": [
+        "left",
+        "right"
+      ]
+    },
+    "Telemetry": {
+      "description": "Telemetry sample(s) from a target. Carried as `DeviceEvent::Telemetry`.",
+      "type": "object",
+      "properties": {
+        "device_uptime_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "target_id": {
+          "type": "string"
+        },
+        "values": {
+          "description": "key → number / string / bool, keys declared in the manifest.",
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "target_id",
+        "values",
+        "device_uptime_ms"
+      ]
+    },
+    "TelemetrySpec": {
+      "description": "A telemetry key a target emits.",
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "key": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "unit"
+      ]
+    },
+    "TrustState": {
+      "description": "Trust state of the device (mirrors the simulator/firmware trust model;\ndeny-by-default posture per user decision 2026-07-02).",
+      "type": "string",
+      "enum": [
+        "discovered",
+        "bonded",
+        "enrolled",
+        "attested",
+        "revoked"
+      ]
+    }
+  }
+}

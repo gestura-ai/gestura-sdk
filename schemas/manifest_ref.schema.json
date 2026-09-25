@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ManifestRef",
+  "description": "Small, fixed-size pointer to a manifest (decision §10.4), so a BLE node can\ndescribe itself inside one ATT read (≤ 512 B) and the host can decide\nwhether it already holds the full manifest (cache / registry) before\nfalling back to the chunked read. Carried as `DeviceEvent::ManifestRef`\n(`event_kind: \"manifest_ref\"`).",
+  "type": "object",
+  "properties": {
+    "manifest_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "sha256": {
+      "description": "SHA-256 of [`Manifest::canonical_json`], lowercase hex.",
+      "type": "string"
+    },
+    "size": {
+      "description": "Byte length of that JSON — lets the host size the chunk fetch.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "target_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "target_id",
+    "manifest_version",
+    "sha256",
+    "size"
+  ]
+}

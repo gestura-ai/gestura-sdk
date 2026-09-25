@@ -1,0 +1,578 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProtocolEnvelope",
+  "description": "Versioned envelope shared by all simulator/ring transports.",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string"
+    },
+    "message_kind": {
+      "$ref": "#/$defs/ProtocolMessageKind"
+    },
+    "payload": {
+      "$ref": "#/$defs/DeviceCommand"
+    },
+    "protocol_version": {
+      "type": "string"
+    },
+    "sequence": {
+      "description": "Per-session sequence value. `0` means unsequenced.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "timestamp_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "protocol_version",
+    "message_kind",
+    "message_id",
+    "sequence",
+    "timestamp_ms",
+    "payload"
+  ],
+  "$defs": {
+    "DeviceCommand": {
+      "description": "Transport-agnostic host → device commands: the ring's haptic command plus\nthe v0.4 intent (host → target; the ring never receives one — it answers\nany unknown command with `ack{status:error}`, verified 2026-09-25).",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "$ref": "#/$defs/HapticCommandPayload"
+            },
+            "command_kind": {
+              "type": "string",
+              "const": "haptic"
+            }
+          },
+          "required": [
+            "command_kind",
+            "command"
+          ]
+        },
+        {
+          "description": "v0.4: an intent for a target (`command_kind: \"intent\"`). Boxed: an\n`Intent` is ~250 bytes against the haptic payload's 32.",
+          "type": "object",
+          "properties": {
+            "command": {
+              "$ref": "#/$defs/Intent"
+            },
+            "command_kind": {
+              "type": "string",
+              "const": "intent"
+            }
+          },
+          "required": [
+            "command_kind",
+            "command"
+          ]
+        }
+      ]
+    },
+    "HapticCommandPayload": {
+      "description": "Semantic haptic command payload.",
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "$ref": "#/$defs/SemanticHapticPattern"
+        }
+      },
+      "required": [
+        "pattern"
+      ]
+    },
+    "Intent": {
+      "description": "What the user wants, independent of how they said it (§2). Carried as\n`DeviceCommand::Intent` (`command_kind: \"intent\"`) host → target.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "confidence": {
+          "description": "Combined confidence (evidence × mapping), 0–1.",
+          "type": "number",
+          "format": "float"
+        },
+        "context": {
+          "$ref": "#/$defs/IntentContext",
+          "default": {
+            "pending_ref": null,
+            "profile": null,
+            "session_id": null,
+            "target_id": null
+          }
+        },
+        "id": {
+          "description": "uuid v4.",
+          "type": "string"
+        },
+        "issued_at_ms": {
+          "description": "Host wall-clock ms at mint (the envelope timestamp is the transport's).",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true,
+          "default": {}
+        },
+        "source": {
+          "$ref": "#/$defs/IntentSource"
+        },
+        "ttl_ms": {
+          "description": "Validity window; a target MUST refuse an intent older than this.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "source",
+        "confidence",
+        "issued_at_ms",
+        "ttl_ms"
+      ]
+    },
+    "IntentContext": {
+      "description": "Routing context of an intent.",
+      "type": "object",
+      "properties": {
+        "pending_ref": {
+          "description": "For confirmations/cancellations: the intent or prompt being answered.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "profile": {
+          "description": "Active binding profile that produced this intent, if any.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "session_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "target_id": {
+          "description": "Requested target; `None` lets the router resolve.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "IntentEvidence": {
+      "description": "What produced the intent — typed, so a target can apply its own policy\n(e.g. require a gesture, not an agent decision, for a `motion` action).",
+      "oneOf": [
+        {
+          "description": "The ring gesture that produced this intent (typed, not a label).",
+          "type": "object",
+          "properties": {
+            "confidence": {
+              "type": "number",
+              "format": "float"
+            },
+            "device_uptime_ms": {
+              "description": "Ring uptime at the gesture (the gesture envelope's `timestamp_ms`).",
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "gesture": {
+              "$ref": "#/$defs/SemanticGesture"
+            },
+            "kind": {
+              "type": "string",
+              "const": "gesture"
+            }
+          },
+          "required": [
+            "kind",
+            "gesture",
+            "confidence",
+            "device_uptime_ms"
+          ]
+        },
+        {
+          "description": "Recognised speech or typed text.",
+          "type": "object",
+          "properties": {
+            "confidence": {
+              "type": "number",
+              "format": "float"
+            },
+            "kind": {
+              "type": "string",
+              "const": "utterance"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "text",
+            "confidence"
+          ]
+        },
+        {
+          "description": "A UI control.",
+          "type": "object",
+          "properties": {
+            "control": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "ui"
+            }
+          },
+          "required": [
+            "kind",
+            "control"
+          ]
+        },
+        {
+          "description": "An agent decision.",
+          "type": "object",
+          "properties": {
+            "agent_id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "agent"
+            }
+          },
+          "required": [
+            "kind",
+            "agent_id"
+          ]
+        }
+      ]
+    },
+    "IntentSource": {
+      "description": "Provenance of an intent.",
+      "type": "object",
+      "properties": {
+        "device_id": {
+          "description": "Ring / phone / app instance that minted the intent.",
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/IntentEvidence"
+        },
+        "modality": {
+          "$ref": "#/$defs/Modality"
+        },
+        "ring_trust": {
+          "description": "Trust the minting host observed for the ring at mint time (a REAL\nring reports only `discovered` / `bonded` / `revoked`).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TrustState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "modality",
+        "device_id",
+        "evidence"
+      ]
+    },
+    "Modality": {
+      "description": "How the user expressed the intent.",
+      "type": "string",
+      "enum": [
+        "gesture",
+        "voice",
+        "chat",
+        "ui",
+        "agent"
+      ]
+    },
+    "ProtocolMessageKind": {
+      "description": "Whether an envelope carries an event or a command payload.",
+      "type": "string",
+      "enum": [
+        "event",
+        "command"
+      ]
+    },
+    "SemanticGesture": {
+      "description": "Semantic gesture kind shared across adapters.\n\nv0.3.0: `swipe` and `rotate` are the device-truth kinds (the ring emits\nSWIPE_LEFT/RIGHT and ROTATE_CW/CCW); `slide` and `tilt` are simulator-only\nkinds produced by the simulator's pad/tilt UI.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "gesture_kind": {
+              "type": "string",
+              "const": "tap"
+            }
+          },
+          "required": [
+            "gesture_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "gesture_kind": {
+              "type": "string",
+              "const": "double_tap"
+            }
+          },
+          "required": [
+            "gesture_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "duration_ms": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "gesture_kind": {
+              "type": "string",
+              "const": "hold"
+            }
+          },
+          "required": [
+            "gesture_kind",
+            "duration_ms"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "$ref": "#/$defs/SemanticSwipeDirection"
+            },
+            "gesture_kind": {
+              "type": "string",
+              "const": "swipe"
+            }
+          },
+          "required": [
+            "gesture_kind",
+            "direction"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "$ref": "#/$defs/SemanticRotateDirection"
+            },
+            "gesture_kind": {
+              "type": "string",
+              "const": "rotate"
+            }
+          },
+          "required": [
+            "gesture_kind",
+            "direction"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "$ref": "#/$defs/SemanticSlideDirection"
+            },
+            "gesture_kind": {
+              "type": "string",
+              "const": "slide"
+            }
+          },
+          "required": [
+            "gesture_kind",
+            "direction"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "angle_degrees": {
+              "type": "number",
+              "format": "float"
+            },
+            "gesture_kind": {
+              "type": "string",
+              "const": "tilt"
+            }
+          },
+          "required": [
+            "gesture_kind",
+            "angle_degrees"
+          ]
+        }
+      ]
+    },
+    "SemanticHapticPattern": {
+      "description": "Semantic haptic pattern (protocol shape), ratified vocabulary.\n\n`success` and `notify` are accepted when *reading* envelopes from v0.1.0\npeers (mapped to `Confirm` and `Tick` respectively) but are never emitted.\n\nv0.3.0 (Proposal B, approved): `Waveform` is first-class — `data` is\nbase64-encoded samples (NOT a JSON byte array; ~4x smaller on the wire),\n`sample_rate_hz` explicit so feel survives resampling. Soft cap 4 KiB per\nwaveform via GATT long write; the device may reject larger (BOS1921\nRAM/FIFO limits are a firmware cross-check item). Real-ring playback lands\nonly after the firmware's v0-byte-encoding → JSON/nanopb migration; the\nsimulator supports it immediately. `Custom` remains a generic pulse.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "confirm"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "error"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "tick"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "double_tick"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "description": "Base64-encoded samples: 12-bit two's-complement sent as int16\n(BOS1921 datasheet pass, 2026-07-07 — see PROTOCOL.md). Firmware\nrejects >1024 samples (device FIFO) until streaming refill lands;\nthe protocol-level cap stays 4 KiB.",
+              "type": "string"
+            },
+            "intensity": {
+              "type": "number",
+              "format": "float"
+            },
+            "pattern_kind": {
+              "type": "string",
+              "const": "waveform"
+            },
+            "sample_rate_hz": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "pattern_kind",
+            "data",
+            "sample_rate_hz",
+            "intensity"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "duration_ms": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "intensity": {
+              "type": "number",
+              "format": "float"
+            },
+            "pattern_kind": {
+              "type": "string",
+              "const": "custom"
+            }
+          },
+          "required": [
+            "pattern_kind",
+            "intensity",
+            "duration_ms"
+          ]
+        }
+      ]
+    },
+    "SemanticRotateDirection": {
+      "description": "Rotation directions.",
+      "type": "string",
+      "enum": [
+        "cw",
+        "ccw"
+      ]
+    },
+    "SemanticSlideDirection": {
+      "description": "Semantic slide directions.",
+      "type": "string",
+      "enum": [
+        "up",
+        "down",
+        "left",
+        "right"
+      ]
+    },
+    "SemanticSwipeDirection": {
+      "description": "Horizontal swipe directions (device touch strip is single-axis).",
+      "type": "string",
+      "enum": [
+        "left",
+        "right"
+      ]
+    },
+    "TrustState": {
+      "description": "Trust state of the device (mirrors the simulator/firmware trust model;\ndeny-by-default posture per user decision 2026-07-02).",
+      "type": "string",
+      "enum": [
+        "discovered",
+        "bonded",
+        "enrolled",
+        "attested",
+        "revoked"
+      ]
+    }
+  }
+}

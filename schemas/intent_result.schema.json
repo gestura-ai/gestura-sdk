@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IntentResult",
+  "description": "What happened (§2). Carried as `DeviceEvent::IntentResult`\n(`event_kind: \"intent_result\"`) target → host; correlates by `intent_id`.\nGap detection on lossy transports uses the envelope `sequence`.",
+  "type": "object",
+  "properties": {
+    "data": {
+      "default": null
+    },
+    "feedback": {
+      "description": "Haptic the router should play; targets MAY suggest, the router\ndecides (it owns the ring connection).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SemanticHapticPattern"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "intent_id": {
+      "type": "string"
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "status": {
+      "$ref": "#/$defs/IntentStatus"
+    }
+  },
+  "required": [
+    "intent_id",
+    "status"
+  ],
+  "$defs": {
+    "IntentStatus": {
+      "description": "Outcome of an intent (§2).",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ok",
+            "denied",
+            "failed",
+            "unroutable",
+            "expired"
+          ]
+        },
+        {
+          "description": "The target wants an explicit `core.confirm` with `pending_ref` set to\nthis intent's id before it acts (the confirmation loop, §6).",
+          "type": "string",
+          "const": "needs_confirmation"
+        }
+      ]
+    },
+    "SemanticHapticPattern": {
+      "description": "Semantic haptic pattern (protocol shape), ratified vocabulary.\n\n`success` and `notify` are accepted when *reading* envelopes from v0.1.0\npeers (mapped to `Confirm` and `Tick` respectively) but are never emitted.\n\nv0.3.0 (Proposal B, approved): `Waveform` is first-class — `data` is\nbase64-encoded samples (NOT a JSON byte array; ~4x smaller on the wire),\n`sample_rate_hz` explicit so feel survives resampling. Soft cap 4 KiB per\nwaveform via GATT long write; the device may reject larger (BOS1921\nRAM/FIFO limits are a firmware cross-check item). Real-ring playback lands\nonly after the firmware's v0-byte-encoding → JSON/nanopb migration; the\nsimulator supports it immediately. `Custom` remains a generic pulse.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "confirm"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "error"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "tick"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "double_tick"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "description": "Base64-encoded samples: 12-bit two's-complement sent as int16\n(BOS1921 datasheet pass, 2026-07-07 — see PROTOCOL.md). Firmware\nrejects >1024 samples (device FIFO) until streaming refill lands;\nthe protocol-level cap stays 4 KiB.",
+              "type": "string"
+            },
+            "intensity": {
+              "type": "number",
+              "format": "float"
+            },
+            "pattern_kind": {
+              "type": "string",
+              "const": "waveform"
+            },
+            "sample_rate_hz": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "pattern_kind",
+            "data",
+            "sample_rate_hz",
+            "intensity"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "duration_ms": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "intensity": {
+              "type": "number",
+              "format": "float"
+            },
+            "pattern_kind": {
+              "type": "string",
+              "const": "custom"
+            }
+          },
+          "required": [
+            "pattern_kind",
+            "intensity",
+            "duration_ms"
+          ]
+        }
+      ]
+    }
+  }
+}

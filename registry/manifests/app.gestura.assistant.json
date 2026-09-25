@@ -1,0 +1,33 @@
+{
+  "target_id": "app:gestura.assistant",
+  "class": "app",
+  "name": "Gestura assistant",
+  "protocol_version": "0.4.0",
+  "manifest_version": 1,
+  "actions": [
+    {
+      "action": "assistant.listen",
+      "title": "Listen",
+      "description": "Push-to-talk: start listening for a voice request.",
+      "params_schema": {
+        "type": "object"
+      },
+      "safety": "info",
+      "min_trust": "bonded",
+      "max_ttl_ms": 2000
+    },
+    {
+      "action": "assistant.stop",
+      "title": "Stop",
+      "description": "Stop listening, speaking or the current action.",
+      "params_schema": {
+        "type": "object"
+      },
+      "safety": "info",
+      "min_trust": "bonded",
+      "max_ttl_ms": 2000
+    }
+  ],
+  "telemetry": [],
+  "alerts": []
+}

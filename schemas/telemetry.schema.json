@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Telemetry",
+  "description": "Telemetry sample(s) from a target. Carried as `DeviceEvent::Telemetry`.",
+  "type": "object",
+  "properties": {
+    "device_uptime_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "target_id": {
+      "type": "string"
+    },
+    "values": {
+      "description": "key → number / string / bool, keys declared in the manifest.",
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "target_id",
+    "values",
+    "device_uptime_ms"
+  ]
+}

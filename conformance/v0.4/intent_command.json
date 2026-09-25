@@ -1,0 +1,37 @@
+{
+  "protocol_version": "0.4.0",
+  "message_kind": "command",
+  "message_id": "host-0001",
+  "sequence": 12,
+  "timestamp_ms": 1758744000123,
+  "payload": {
+    "command_kind": "intent",
+    "command": {
+      "id": "5b1d0c1e-8a4f-4d0b-9e2c-1f5a6b7c8d9e",
+      "action": "vehicle.exhaust.cutouts.toggle",
+      "params": {},
+      "source": {
+        "modality": "gesture",
+        "device_id": "ring:E3B742D4",
+        "evidence": {
+          "kind": "gesture",
+          "gesture": {
+            "gesture_kind": "double_tap"
+          },
+          "confidence": 0.94,
+          "device_uptime_ms": 881234
+        },
+        "ring_trust": "bonded"
+      },
+      "context": {
+        "profile": "nova",
+        "target_id": "vehicle:nova-1964",
+        "pending_ref": null,
+        "session_id": null
+      },
+      "confidence": 0.86,
+      "issued_at_ms": 1758744000120,
+      "ttl_ms": 2000
+    }
+  }
+}

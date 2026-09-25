@@ -1,0 +1,99 @@
+{
+  "protocol_version": "0.4.0",
+  "message_kind": "event",
+  "message_id": "node-0001",
+  "sequence": 1,
+  "timestamp_ms": 1000,
+  "payload": {
+    "event_kind": "manifest",
+    "event": {
+      "target_id": "vehicle:nova-1964",
+      "class": "vehicle",
+      "name": "'64 Nova",
+      "protocol_version": "0.4.0",
+      "manifest_version": 1,
+      "actions": [
+        {
+          "action": "vehicle.exhaust.cutouts.toggle",
+          "title": "Exhaust cutouts",
+          "description": "Open or close the electric exhaust cutouts.",
+          "params_schema": {
+            "type": "object"
+          },
+          "safety": "comfort",
+          "min_trust": "bonded",
+          "max_ttl_ms": 5000
+        },
+        {
+          "action": "vehicle.overdrive.engage",
+          "title": "Engage overdrive",
+          "description": "",
+          "params_schema": {
+            "type": "object"
+          },
+          "safety": "motion",
+          "min_trust": "bonded",
+          "max_ttl_ms": 2000
+        },
+        {
+          "action": "vehicle.overdrive.disengage",
+          "title": "Disengage overdrive",
+          "description": "",
+          "params_schema": {
+            "type": "object"
+          },
+          "safety": "motion",
+          "min_trust": "bonded",
+          "max_ttl_ms": 2000
+        },
+        {
+          "action": "vehicle.engine.cutoff",
+          "title": "Engine cut-off",
+          "description": "Kill the ignition. Refused unless the car is stationary.",
+          "params_schema": {
+            "type": "object"
+          },
+          "safety": "motion",
+          "min_trust": "bonded",
+          "max_ttl_ms": 2000,
+          "requires": [
+            "vehicle.stationary"
+          ]
+        },
+        {
+          "action": "core.increase",
+          "title": "Volume up",
+          "description": "Bound to rotate_cw under the nova profile.",
+          "params_schema": {
+            "properties": {
+              "what": {
+                "enum": [
+                  "volume"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "safety": "comfort",
+          "min_trust": "bonded",
+          "max_ttl_ms": 5000
+        }
+      ],
+      "telemetry": [
+        {
+          "key": "coolant_temp_c",
+          "unit": "celsius",
+          "description": "Coolant temperature at the thermostat housing."
+        }
+      ],
+      "alerts": [
+        {
+          "key": "oil_pressure_low",
+          "severity": "critical",
+          "description": "Oil pressure below 10 psi at idle."
+        }
+      ]
+    }
+  }
+}

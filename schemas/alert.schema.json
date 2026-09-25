@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Alert",
+  "description": "An alert from a target. Carried as `DeviceEvent::Alert`.",
+  "type": "object",
+  "properties": {
+    "device_uptime_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "key": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "severity": {
+      "$ref": "#/$defs/AlertSeverity"
+    },
+    "target_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "target_id",
+    "key",
+    "severity",
+    "message",
+    "device_uptime_ms"
+  ],
+  "$defs": {
+    "AlertSeverity": {
+      "description": "Severity of an alert; the router maps it to a haptic (§6).",
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "critical"
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "protocol_version": "0.4.0",
+  "message_kind": "event",
+  "message_id": "node-0043",
+  "sequence": 43,
+  "timestamp_ms": 62000,
+  "payload": {
+    "event_kind": "alert",
+    "event": {
+      "target_id": "vehicle:nova-1964",
+      "key": "oil_pressure_low",
+      "severity": "critical",
+      "message": "Oil pressure 7 psi",
+      "device_uptime_ms": 62000
+    }
+  }
+}

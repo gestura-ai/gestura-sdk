@@ -1,0 +1,21 @@
+{
+  "protocol_version": "0.4.0",
+  "message_kind": "event",
+  "message_id": "node-0007",
+  "sequence": 12,
+  "timestamp_ms": 4412,
+  "payload": {
+    "event_kind": "intent_result",
+    "event": {
+      "intent_id": "5b1d0c1e-8a4f-4d0b-9e2c-1f5a6b7c8d9e",
+      "status": "ok",
+      "reason": null,
+      "feedback": {
+        "pattern_kind": "confirm"
+      },
+      "data": {
+        "cutouts": "open"
+      }
+    }
+  }
+}

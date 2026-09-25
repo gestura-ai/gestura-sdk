@@ -1,0 +1,16 @@
+[
+  {
+    "manifest_version": 1,
+    "path": "manifests/vehicle.nova-1964.json",
+    "sha256": "b5e4c4e8e20d7eb92fe7fb0c844f630c20f0e49b62bc50ff769a566fcb935f04",
+    "size": 1447,
+    "target_id": "vehicle:nova-1964"
+  },
+  {
+    "manifest_version": 1,
+    "path": "manifests/app.gestura.assistant.json",
+    "sha256": "dc856e57951564ffc0a3ba986337b521f2cdf61b5240df07de31ba5b5bfd3f68",
+    "size": 564,
+    "target_id": "app:gestura.assistant"
+  }
+]

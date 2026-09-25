@@ -1,0 +1,16 @@
+{
+  "protocol_version": "0.4.0",
+  "message_kind": "event",
+  "message_id": "node-0002",
+  "sequence": 2,
+  "timestamp_ms": 1001,
+  "payload": {
+    "event_kind": "manifest_ref",
+    "event": {
+      "target_id": "vehicle:nova-1964",
+      "manifest_version": 1,
+      "sha256": "b5e4c4e8e20d7eb92fe7fb0c844f630c20f0e49b62bc50ff769a566fcb935f04",
+      "size": 1447
+    }
+  }
+}

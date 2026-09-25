@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Manifest",
+  "description": "A target's self-description (§2). Doubles as an LLM tool schema. Carried\nas `DeviceEvent::Manifest` (`event_kind: \"manifest\"`) on in-process, MCP\nand socket transports; BLE nodes expose a [`ManifestRef`] instead (§8).",
+  "type": "object",
+  "properties": {
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ActionSpec"
+      }
+    },
+    "alerts": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AlertSpec"
+      }
+    },
+    "class": {
+      "description": "`vehicle` | `app` | `mcp` | `agent` | …",
+      "type": "string"
+    },
+    "manifest_version": {
+      "description": "Monotonic per target; a `ManifestRef` points at one of these.",
+      "type": "integer",
+      "format": "uint32",
+      "default": 1,
+      "minimum": 0
+    },
+    "name": {
+      "type": "string"
+    },
+    "protocol_version": {
+      "description": "Protocol version the target speaks (`0.4.0`).",
+      "type": "string"
+    },
+    "target_id": {
+      "description": "e.g. `vehicle:nova-1964`, `app:gestura.assistant`.",
+      "type": "string"
+    },
+    "telemetry": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/TelemetrySpec"
+      }
+    }
+  },
+  "required": [
+    "target_id",
+    "class",
+    "name",
+    "protocol_version",
+    "actions"
+  ],
+  "$defs": {
+    "ActionSpec": {
+      "description": "One action a target accepts (§2 Manifest).",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "max_ttl_ms": {
+          "description": "Max age the target accepts; the router clamps `ttl_ms` to this.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "min_trust": {
+          "description": "Minimum ring trust the TARGET requires (it enforces this itself).",
+          "$ref": "#/$defs/TrustState"
+        },
+        "params_schema": {
+          "description": "JSON Schema for `params` (draft 2020-12 subset: object / number /\nstring / boolean / enum).",
+          "default": {
+            "type": "object"
+          }
+        },
+        "requires": {
+          "description": "Interlocks the target evaluates before acting (e.g.\n`vehicle.stationary` for an engine cut-off); names are target-defined.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "safety": {
+          "$ref": "#/$defs/SafetyClass"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "title",
+        "safety",
+        "min_trust",
+        "max_ttl_ms"
+      ]
+    },
+    "AlertSeverity": {
+      "description": "Severity of an alert; the router maps it to a haptic (§6).",
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "critical"
+      ]
+    },
+    "AlertSpec": {
+      "description": "An alert key a target can raise.",
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "key": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/AlertSeverity"
+        }
+      },
+      "required": [
+        "key",
+        "severity"
+      ]
+    },
+    "SafetyClass": {
+      "description": "Safety class of an action (§7): drives trust, TTL and interlock policy on\nboth the host and the target.",
+      "oneOf": [
+        {
+          "description": "Read telemetry, \"how hot is she running\".",
+          "type": "string",
+          "const": "info"
+        },
+        {
+          "description": "Cutouts, volume, lights.",
+          "type": "string",
+          "const": "comfort"
+        },
+        {
+          "description": "Overdrive, ignition inhibit, engine cut-off — a false positive is\ndangerous, not annoying.",
+          "type": "string",
+          "const": "motion"
+        }
+      ]
+    },
+    "TelemetrySpec": {
+      "description": "A telemetry key a target emits.",
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "default": ""
+        },
+        "key": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "unit"
+      ]
+    },
+    "TrustState": {
+      "description": "Trust state of the device (mirrors the simulator/firmware trust model;\ndeny-by-default posture per user decision 2026-07-02).",
+      "type": "string",
+      "enum": [
+        "discovered",
+        "bonded",
+        "enrolled",
+        "attested",
+        "revoked"
+      ]
+    }
+  }
+}
