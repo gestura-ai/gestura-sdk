@@ -24,9 +24,13 @@ uuid = { workspace = true }
 # WASM bindings (feature-gated so native builds stay lean).
 wasm-bindgen = { version = "0.2", optional = true }
 
-# JSON Schema generation for the v0.4 intent types (feature `schema`);
+# JSON Schema generation for the wire types (feature `schema`);
 # `schemas/*.schema.json` are generated from these derives and checked in.
 schemars = { workspace = true, optional = true }
+
+# `ManifestRef::for_manifest` / `verify` (feature `hash`): SHA-256 of a
+# manifest's canonical JSON, what a BLE node advertises and a host checks.
+sha2 = { version = "0.10", optional = true, default-features = false }
 
 # On wasm32, uuid needs the `js` feature for a browser RNG.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -38,10 +42,30 @@ uuid = { version = "1.0", features = ["v4", "js"] }
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 js-sys = "0.3"
 
+[dev-dependencies]
+sha2 = { version = "0.10", default-features = false }
+
 [features]
 default = []
 wasm = ["dep:wasm-bindgen"]
 schema = ["dep:schemars"]
+hash = ["dep:sha2"]
+
+[[example]]
+name = "gen-schemas"
+required-features = ["schema"]
+
+[[example]]
+name = "gen-vectors"
+required-features = ["hash"]
+
+[[test]]
+name = "conformance_v04"
+required-features = ["hash"]
+
+[[test]]
+name = "schemas_up_to_date"
+required-features = ["schema"]
 
 # rustc's wasm32 baseline emits bulk-memory, non-trapping float→int,
 # sign-extension and mutable-globals ops; wasm-pack invokes wasm-opt without

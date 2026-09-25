@@ -1,16 +1,28 @@
-# Haptica Harmony B1 — Shared Semantic Protocol
+# Gestura Shared Semantic Protocol (SSP)
 
-**Canonical definition: the `gestura-protocol` crate**
-(`crates/gestura-protocol/src/lib.rs`; user decision 2026-07-02 placed the
-contract's home in the gestura-app SDK, and 2026-07-10 factored it into that
-dependency-free crate so it compiles to WebAssembly for the TypeScript SDK).
-This crate re-exports it as `gestura_core_ring::protocol`. The simulator
+**Canonical definition: the `gestura-protocol` crate in this repository**
+(`crates/gestura-protocol/src/lib.rs`). The contract's home was the
+gestura-app SDK from 2026-07-02 (factored into the dependency-free
+`gestura-protocol` crate on 2026-07-10 so it compiles to WebAssembly for the
+TypeScript SDK) and moved here, the standalone `gestura-sdk` repository, on
+2026-09-25 (imported from `gestura-app@20bdfb7`). gestura-app consumes the
+crate (`gestura_core_ring::protocol` re-exports it); the simulator
 (`haptic-harmony-simulator/src/protocol.rs`) and the ring firmware mirror it.
 Changes are shared-contract governed: propose → cross-check with the firmware
-lane → user confirms → land everywhere.
+lane → user confirms → land here first, then everywhere.
 
-Current version: **0.3.0** (see the version changelog at the top of
-`crates/gestura-protocol/src/lib.rs`).
+Current version: **0.4.0** — ratified 2026-09-25. v0.4 adds the **intent
+layer** (`intent`, `intent_result`, `manifest`, `manifest_ref`, `telemetry`,
+`alert` envelope tags; design and decisions in
+[`ssp-v0.4-intent-layer.md`](ssp-v0.4-intent-layer.md); machine-readable
+shapes in [`../schemas/`](../schemas), golden envelopes in
+[`../conformance/v0.4/`](../conformance/v0.4)). Everything below — the ring's
+GATT allocation, gestures, haptics, config, C3 frames, trust — is the v0.3.0
+ring-facing contract and is unchanged; the ring never sees a v0.4 message and
+answers any unknown command with `ack{status:error}` (verified against the
+firmware source 2026-09-25). Hosts never gate on `protocol_version`. The
+payload enums are `DeviceEvent` / `DeviceCommand` (`SimulatorEvent` /
+`SimulatorCommand` are deprecated aliases).
 
 ## Transport
 

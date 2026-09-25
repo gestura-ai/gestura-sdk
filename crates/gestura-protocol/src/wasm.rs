@@ -15,8 +15,8 @@
 use wasm_bindgen::prelude::*;
 
 use crate::{
-    HapticCommandPayload, RingConfig, SemanticGesture, SemanticHapticPattern, SensorFrame,
-    SimulatorCommand, SimulatorEvent, command_envelope, decode_event_envelope,
+    DeviceCommand, DeviceEvent, HapticCommandPayload, RingConfig, SemanticGesture,
+    SemanticHapticPattern, SensorFrame, command_envelope, decode_event_envelope,
     decode_gesture_notification, default_action, gesture_label, gesture_to_action, ring_uuids,
 };
 
@@ -45,7 +45,7 @@ pub fn ring_uuids_json() -> String {
 }
 
 /// Decodes a notification from the gesture characteristic in either wire
-/// shape — the bare `ProtocolEnvelope<SimulatorEvent>` real firmware emits,
+/// shape — the bare `ProtocolEnvelope<DeviceEvent>` real firmware emits,
 /// or the simulator's legacy `BleGestureData` wrapper. Returns the gesture as
 /// JSON `{gesture, label, action, actionConfidence, confidence, timestampMs}`
 /// (`gesture` = the semantic gesture object, `label` = canonical string form
@@ -69,17 +69,24 @@ pub fn decode_gesture_event(bytes: &[u8]) -> Option<String> {
 }
 
 /// Decodes a full envelope notification (gesture / battery / state snapshot /
-/// ack, bare or wrapped) into `{kind, event, sequence, timestampMs}` JSON, so
+/// ack, plus the v0.4 target events; bare or wrapped) into `{kind, event, sequence, timestampMs}` JSON, so
 /// the TS layer can route any characteristic notification. `null` on a
 /// non-envelope payload.
 #[wasm_bindgen(js_name = decodeEvent)]
 pub fn decode_event(bytes: &[u8]) -> Option<String> {
     let envelope = decode_event_envelope(bytes)?;
     let (kind, event) = match &envelope.payload {
-        SimulatorEvent::Gesture(e) => ("gesture", serde_json::to_value(e).ok()?),
-        SimulatorEvent::Battery(e) => ("battery", serde_json::to_value(e).ok()?),
-        SimulatorEvent::StateSnapshot(e) => ("stateSnapshot", serde_json::to_value(e).ok()?),
-        SimulatorEvent::Ack(e) => ("ack", serde_json::to_value(e).ok()?),
+        DeviceEvent::Gesture(e) => ("gesture", serde_json::to_value(e).ok()?),
+        DeviceEvent::Battery(e) => ("battery", serde_json::to_value(e).ok()?),
+        DeviceEvent::StateSnapshot(e) => ("stateSnapshot", serde_json::to_value(e).ok()?),
+        DeviceEvent::Ack(e) => ("ack", serde_json::to_value(e).ok()?),
+        // v0.4 target events (kept as their wire objects; the intent SDK
+        // layer types them).
+        DeviceEvent::IntentResult(e) => ("intentResult", serde_json::to_value(e).ok()?),
+        DeviceEvent::Telemetry(e) => ("telemetry", serde_json::to_value(e).ok()?),
+        DeviceEvent::Alert(e) => ("alert", serde_json::to_value(e).ok()?),
+        DeviceEvent::Manifest(e) => ("manifest", serde_json::to_value(e).ok()?),
+        DeviceEvent::ManifestRef(e) => ("manifestRef", serde_json::to_value(e).ok()?),
     };
     Some(
         serde_json::json!({
@@ -137,7 +144,7 @@ pub fn encode_haptic_command(sequence: u64, pattern_json: &str) -> Result<Vec<u8
         serde_json::from_str(pattern_json).map_err(|e| JsError::new(&e.to_string()))?;
     let envelope = command_envelope(
         sequence,
-        SimulatorCommand::Haptic(HapticCommandPayload { pattern }),
+        DeviceCommand::Haptic(HapticCommandPayload { pattern }),
     );
     serde_json::to_vec(&envelope).map_err(|e| JsError::new(&e.to_string()))
 }

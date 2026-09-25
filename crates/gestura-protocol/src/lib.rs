@@ -1,14 +1,21 @@
-//! Canonical home of the Haptica Harmony B1 Shared Semantic Protocol.
+//! Canonical home of the Gestura Shared Semantic Protocol (SSP).
 //!
-//! Per the user decision of 2026-07-02, the protocol contract is centralized
-//! in the gestura-app SDK. This crate IS that home (2026-07-10): a pure
-//! codec/types leaf with no transport and no async, so it compiles to WASM
-//! untouched and the TypeScript SDK shares the exact Rust source of truth
-//! rather than a hand-ported copy. `gestura-core-ring` re-exports it as
-//! `gestura_core_ring::protocol`, so every existing path keeps resolving.
-//! It remains a shared contract across the firmware and platform lanes:
-//! vocabulary/shape changes are proposed, cross-checked with the firmware
-//! lane, and confirmed by the user before landing here.
+//! A pure codec/types leaf with no transport and no async, so it compiles to
+//! WASM untouched and the TypeScript SDK shares the exact Rust source of
+//! truth rather than a hand-ported copy. Lives in the standalone
+//! `gestura-sdk` repository since 2026-09-25 (imported from
+//! `gestura-app@20bdfb7`, where `gestura-core-ring` re-exported it as
+//! `gestura_core_ring::protocol`). It is a shared contract across the
+//! firmware and platform lanes: vocabulary/shape changes are proposed,
+//! cross-checked with the firmware lane, and confirmed by the user before
+//! landing here.
+//!
+//! v0.4.0 (ratified 2026-09-25): the intent layer — [`intent`] — rides the
+//! same envelope as new `event_kind` / `command_kind` tags; the ring-facing
+//! contract (BC–C3, gestures, haptics, trust, config, C3 frames) is
+//! untouched and v0.3 peers never see a v0.4 message. The payload enums are
+//! now [`DeviceEvent`] / [`DeviceCommand`]; the `Simulator*` names remain as
+//! deprecated aliases for one release (wire unchanged).
 //!
 //! v0.2.0 (2026-07-02): haptic vocabulary ratified as
 //! {Confirm, Error, Tick, DoubleTick, Waveform} (user decision; firmware
@@ -32,8 +39,23 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "wasm")]
 pub mod wasm;
 
-/// Shared protocol version.
-pub const SHARED_PROTOCOL_VERSION: &str = "0.3.0";
+/// SSP v0.4 intent layer: intents, results, manifests, telemetry, alerts.
+pub mod intent;
+/// Canonical v0.4 example values (the '64 Nova node, the assistant target);
+/// source of the conformance vectors and the registry's first entries.
+pub mod samples;
+/// JSON Schema for the wire types (feature `schema`).
+#[cfg(feature = "schema")]
+pub mod schemas;
+pub use intent::{
+    ActionId, ActionSpec, Alert, AlertSeverity, AlertSpec, Intent, IntentContext, IntentEvidence,
+    IntentResult, IntentSource, IntentStatus, Manifest, ManifestRef, Modality, SafetyClass,
+    Telemetry, TelemetrySpec,
+};
+
+/// Shared protocol version carried in every envelope this crate mints.
+/// Hosts never gate on it (a v0.4 host reads a v0.3 ring unchanged).
+pub const SHARED_PROTOCOL_VERSION: &str = "0.4.0";
 
 /// BLE service/characteristic UUIDs — the joint allocation, FINAL per user
 /// decision 2026-07-02: the firmware-minted base is canonical for all lanes.
@@ -73,6 +95,7 @@ pub mod ring_uuids {
 
 /// Whether an envelope carries an event or a command payload.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum ProtocolMessageKind {
     Event,
@@ -81,6 +104,7 @@ pub enum ProtocolMessageKind {
 
 /// Versioned envelope shared by all simulator/ring transports.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct ProtocolEnvelope<T> {
     pub protocol_version: String,
     pub message_kind: ProtocolMessageKind,
@@ -93,6 +117,7 @@ pub struct ProtocolEnvelope<T> {
 
 /// Semantic slide directions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum SemanticSlideDirection {
     Up,
@@ -103,6 +128,7 @@ pub enum SemanticSlideDirection {
 
 /// Horizontal swipe directions (device touch strip is single-axis).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum SemanticSwipeDirection {
     Left,
@@ -111,6 +137,7 @@ pub enum SemanticSwipeDirection {
 
 /// Rotation directions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum SemanticRotateDirection {
     Cw,
@@ -123,6 +150,7 @@ pub enum SemanticRotateDirection {
 /// SWIPE_LEFT/RIGHT and ROTATE_CW/CCW); `slide` and `tilt` are simulator-only
 /// kinds produced by the simulator's pad/tilt UI.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(tag = "gesture_kind", rename_all = "snake_case")]
 pub enum SemanticGesture {
     Tap,
@@ -136,6 +164,7 @@ pub enum SemanticGesture {
 
 /// Semantic gesture event payload.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct SemanticGestureEvent {
     pub gesture: SemanticGesture,
     pub confidence: f32,
@@ -144,6 +173,7 @@ pub struct SemanticGestureEvent {
 
 /// Battery snapshot payload (protocol shape).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct BatterySnapshot {
     pub level_percent: u8,
     pub is_charging: bool,
@@ -156,6 +186,7 @@ pub struct BatterySnapshot {
 /// Trust state of the device (mirrors the simulator/firmware trust model;
 /// deny-by-default posture per user decision 2026-07-02).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum TrustState {
     Discovered,
@@ -167,6 +198,7 @@ pub enum TrustState {
 
 /// Degraded conditions that can gate privileged behavior.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum DegradedMode {
     LowBattery,
@@ -177,6 +209,7 @@ pub enum DegradedMode {
 
 /// Full device-state snapshot (v0.3.0: typed; previously consumed loosely).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct DeviceStateSnapshot {
     pub battery: BatterySnapshot,
     pub trust_state: TrustState,
@@ -189,6 +222,7 @@ pub struct DeviceStateSnapshot {
 
 /// Ack status for command acknowledgements (v0.3.0).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum AckStatus {
     Ok,
@@ -200,23 +234,42 @@ pub enum AckStatus {
 /// command envelope's sequence value, making trust denials visible to the
 /// host instead of writes silently vanishing.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct AckPayload {
     pub sequence: u64,
     pub status: AckStatus,
     pub reason: Option<String>,
 }
 
-/// Transport-agnostic simulator/ring events.
+/// Transport-agnostic device → host events: the ring's (and simulator's)
+/// v0.3.0 events plus the v0.4 target events.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(tag = "event_kind", content = "event", rename_all = "snake_case")]
-pub enum SimulatorEvent {
+pub enum DeviceEvent {
     Gesture(SemanticGestureEvent),
     Battery(BatterySnapshot),
     StateSnapshot(DeviceStateSnapshot),
-    /// v0.3.0: acknowledgement of a host command. Emission wiring in the
-    /// simulator/firmware is a follow-up; the type is part of the contract.
+    /// v0.3.0: acknowledgement of a host command (firmware emits it on C1).
     Ack(AckPayload),
+    /// v0.4: outcome of an intent, target → host (`event_kind: "intent_result"`).
+    IntentResult(IntentResult),
+    /// v0.4: telemetry sample(s), target → host.
+    Telemetry(Telemetry),
+    /// v0.4: alert, target → host.
+    Alert(Alert),
+    /// v0.4: a target's full self-description (in-process / MCP / socket
+    /// transports).
+    Manifest(Manifest),
+    /// v0.4: a BLE node's ≤ 512 B self-description (`event_kind:
+    /// "manifest_ref"`); the host resolves the manifest from its cache or
+    /// the registry, or walks the chunked read.
+    ManifestRef(ManifestRef),
 }
+
+/// Former name of [`DeviceEvent`]; wire unchanged.
+#[deprecated(since = "0.4.0", note = "renamed to `DeviceEvent` (wire unchanged)")]
+pub type SimulatorEvent = DeviceEvent;
 
 /// Semantic haptic pattern (protocol shape), ratified vocabulary.
 ///
@@ -231,6 +284,7 @@ pub enum SimulatorEvent {
 /// only after the firmware's v0-byte-encoding → JSON/nanopb migration; the
 /// simulator supports it immediately. `Custom` remains a generic pulse.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(tag = "pattern_kind", rename_all = "snake_case")]
 pub enum SemanticHapticPattern {
     #[serde(alias = "success")]
@@ -256,20 +310,32 @@ pub enum SemanticHapticPattern {
 
 /// Semantic haptic command payload.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct HapticCommandPayload {
     pub pattern: SemanticHapticPattern,
 }
 
-/// Transport-agnostic commands directed at the simulator/ring.
+/// Transport-agnostic host → device commands: the ring's haptic command plus
+/// the v0.4 intent (host → target; the ring never receives one — it answers
+/// any unknown command with `ack{status:error}`, verified 2026-09-25).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(tag = "command_kind", content = "command", rename_all = "snake_case")]
-pub enum SimulatorCommand {
+pub enum DeviceCommand {
     Haptic(HapticCommandPayload),
+    /// v0.4: an intent for a target (`command_kind: "intent"`). Boxed: an
+    /// `Intent` is ~250 bytes against the haptic payload's 32.
+    Intent(Box<Intent>),
 }
 
+/// Former name of [`DeviceCommand`]; wire unchanged.
+#[deprecated(since = "0.4.0", note = "renamed to `DeviceCommand` (wire unchanged)")]
+pub type SimulatorCommand = DeviceCommand;
+
 /// BLE projection wrapper the simulator notifies on the gesture characteristic.
-/// `data` carries the full serialized `ProtocolEnvelope<SimulatorEvent>` bytes.
+/// `data` carries the full serialized `ProtocolEnvelope<DeviceEvent>` bytes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct BleGestureData {
     pub gesture_type: String,
     pub timestamp: u64,
@@ -279,6 +345,7 @@ pub struct BleGestureData {
 
 /// BLE projection shape the simulator notifies on the battery characteristic.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct BleBatteryData {
     pub level: u8,
     pub is_charging: bool,
@@ -406,19 +473,19 @@ pub fn current_timestamp_ms() -> u64 {
 }
 
 /// Decodes an event envelope from a notification in either wire shape: the
-/// bare `ProtocolEnvelope<SimulatorEvent>` real firmware notifies (golden
+/// bare `ProtocolEnvelope<DeviceEvent>` real firmware notifies (golden
 /// vectors 2026-07-08), or the legacy simulator `BleGestureData` wrapper
 /// with the envelope embedded in `data` (still emitted by the simulator for
 /// slide/tilt, and for every gesture when built without `device-core`).
 /// Every host must accept both. This is the canonical implementation; the
 /// Rust hosts (`gestura-core-ring` backend, `gestura-gui` BLE central) still
 /// carry older copies of the same rule pending the ring-stack consolidation.
-pub fn decode_event_envelope(bytes: &[u8]) -> Option<ProtocolEnvelope<SimulatorEvent>> {
-    if let Ok(envelope) = serde_json::from_slice::<ProtocolEnvelope<SimulatorEvent>>(bytes) {
+pub fn decode_event_envelope(bytes: &[u8]) -> Option<ProtocolEnvelope<DeviceEvent>> {
+    if let Ok(envelope) = serde_json::from_slice::<ProtocolEnvelope<DeviceEvent>>(bytes) {
         return Some(envelope);
     }
     let wrapper: BleGestureData = serde_json::from_slice(bytes).ok()?;
-    serde_json::from_slice::<ProtocolEnvelope<SimulatorEvent>>(&wrapper.data).ok()
+    serde_json::from_slice::<ProtocolEnvelope<DeviceEvent>>(&wrapper.data).ok()
 }
 
 /// Decodes a gesture-characteristic notification (either wire shape, see
@@ -426,7 +493,7 @@ pub fn decode_event_envelope(bytes: &[u8]) -> Option<ProtocolEnvelope<SimulatorE
 /// non-gesture events and unparseable payloads.
 pub fn decode_gesture_notification(bytes: &[u8]) -> Option<SemanticGestureEvent> {
     match decode_event_envelope(bytes)?.payload {
-        SimulatorEvent::Gesture(event) => Some(event),
+        DeviceEvent::Gesture(event) => Some(event),
         _ => None,
     }
 }
@@ -855,10 +922,10 @@ mod tests {
             }
         });
 
-        let envelope: ProtocolEnvelope<SimulatorEvent> =
+        let envelope: ProtocolEnvelope<DeviceEvent> =
             serde_json::from_value(envelope_json).expect("envelope must parse");
         match envelope.payload {
-            SimulatorEvent::Gesture(event) => {
+            DeviceEvent::Gesture(event) => {
                 assert_eq!(
                     event.gesture,
                     SemanticGesture::Slide {
@@ -896,10 +963,10 @@ mod tests {
         });
 
         let parsed: BleGestureData = serde_json::from_value(wrapper).unwrap();
-        let envelope: ProtocolEnvelope<SimulatorEvent> =
+        let envelope: ProtocolEnvelope<DeviceEvent> =
             serde_json::from_slice(&parsed.data).expect("embedded envelope must parse");
         match envelope.payload {
-            SimulatorEvent::Gesture(event) => {
+            DeviceEvent::Gesture(event) => {
                 assert_eq!(
                     event.gesture,
                     SemanticGesture::Tilt {
@@ -915,15 +982,15 @@ mod tests {
     fn haptic_command_envelope_matches_simulator_expectation() {
         let envelope = command_envelope(
             7,
-            SimulatorCommand::Haptic(HapticCommandPayload {
+            DeviceCommand::Haptic(HapticCommandPayload {
                 pattern: SemanticHapticPattern::Confirm,
             }),
         );
         let value = serde_json::to_value(&envelope).unwrap();
 
         // The simulator parses this via
-        // `serde_json::from_slice::<ProtocolEnvelope<SimulatorCommand>>`.
-        assert_eq!(value["protocol_version"], "0.3.0");
+        // `serde_json::from_slice::<ProtocolEnvelope<DeviceCommand>>`.
+        assert_eq!(value["protocol_version"], SHARED_PROTOCOL_VERSION);
         assert_eq!(value["message_kind"], "command");
         assert_eq!(value["payload"]["command_kind"], "haptic");
         assert_eq!(
@@ -932,7 +999,7 @@ mod tests {
         );
 
         // Round-trip.
-        let back: ProtocolEnvelope<SimulatorCommand> = serde_json::from_value(value).unwrap();
+        let back: ProtocolEnvelope<DeviceCommand> = serde_json::from_value(value).unwrap();
         assert_eq!(back.payload, envelope.payload);
     }
 
@@ -996,7 +1063,7 @@ mod tests {
 
     #[test]
     fn ack_event_round_trips() {
-        let event = SimulatorEvent::Ack(AckPayload {
+        let event = DeviceEvent::Ack(AckPayload {
             sequence: 42,
             status: AckStatus::Denied,
             reason: Some("device is not enrolled".to_string()),
@@ -1005,7 +1072,7 @@ mod tests {
         assert_eq!(value["event_kind"], "ack");
         assert_eq!(value["event"]["status"], "denied");
 
-        let back: SimulatorEvent = serde_json::from_value(value).unwrap();
+        let back: DeviceEvent = serde_json::from_value(value).unwrap();
         assert_eq!(back, event);
     }
 
@@ -1207,7 +1274,7 @@ mod tests {
     fn command_envelope_is_stamped_with_host_time() {
         let envelope = command_envelope(
             1,
-            SimulatorCommand::Haptic(HapticCommandPayload {
+            DeviceCommand::Haptic(HapticCommandPayload {
                 pattern: SemanticHapticPattern::Tick,
             }),
         );
