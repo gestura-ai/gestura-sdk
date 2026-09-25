@@ -8,7 +8,8 @@ fn checked_in_schemas_match_the_types() {
     let expected = gestura_protocol::schemas::all();
     for (name, json) in &expected {
         let path = dir.join(format!("{name}.schema.json"));
-        let on_disk = std::fs::read_to_string(&path).unwrap_or_else(|e| {
+        // LF-normalised: a Windows checkout with autocrlf rewrites the files.
+        let on_disk = std::fs::read_to_string(&path).map(|s| s.replace("\r\n", "\n")).unwrap_or_else(|e| {
             panic!("{}: {e} — run `cargo run -p gestura-protocol --features schema --example gen-schemas`", path.display())
         });
         assert_eq!(

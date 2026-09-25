@@ -1,0 +1,6 @@
+# Generated files (schemas, conformance vectors, registry) are compared byte
+# for byte by the tests, so every text file checks out with LF everywhere —
+# Windows runners default to autocrlf and broke CI #1 without this.
+* text=auto eol=lf
+*.png binary
+*.wasm binary

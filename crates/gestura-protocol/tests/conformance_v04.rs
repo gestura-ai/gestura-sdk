@@ -10,6 +10,14 @@ use gestura_protocol::{
 };
 use std::path::PathBuf;
 
+/// Reads a text file with line endings normalised to LF: a checkout with
+/// `core.autocrlf` (the Windows default; it broke CI #1) rewrites the
+/// committed LF files, and the comparison is about JSON bytes, not the
+/// platform newline. `.gitattributes` pins LF too; this is belt and braces.
+fn read_lf(path: &std::path::Path) -> std::io::Result<String> {
+    std::fs::read_to_string(path).map(|s| s.replace("\r\n", "\n"))
+}
+
 fn vectors_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../conformance/v0.4")
 }
@@ -32,8 +40,12 @@ fn every_vector_is_byte_identical_to_the_samples() {
     );
     for (name, json) in &expected {
         let path = vectors_dir().join(format!("{name}.json"));
-        let on_disk = std::fs::read_to_string(&path)
-            .unwrap_or_else(|e| panic!("{}: {e} — run `cargo run -p gestura-protocol --features hash --example gen-vectors`", path.display()));
+        let on_disk = read_lf(&path).unwrap_or_else(|e| {
+            panic!(
+                "{}: {e} — run `cargo run -p gestura-protocol --features hash --example gen-vectors`",
+                path.display()
+            )
+        });
         assert_eq!(
             &on_disk,
             json,
@@ -105,7 +117,7 @@ fn manifest_ref_vector_verifies_against_the_manifest_vector() {
         DeviceEvent::ManifestRef(r) => r,
         other => panic!("{other:?}"),
     };
-    let manifest_json = std::fs::read_to_string(vectors_dir().join("manifest.json")).unwrap();
+    let manifest_json = read_lf(&vectors_dir().join("manifest.json")).unwrap();
     let manifest_envelope: ProtocolEnvelope<DeviceEvent> =
         serde_json::from_str(&manifest_json).unwrap();
     let manifest = match manifest_envelope.payload {
@@ -115,10 +127,9 @@ fn manifest_ref_vector_verifies_against_the_manifest_vector() {
     assert!(reference.verify(&manifest));
     assert_eq!(reference, ManifestRef::for_manifest(&manifest));
     // …and the registry index carries the same hash for the same manifest.
-    let index: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(vectors_dir().join("../../registry/index.json")).unwrap(),
-    )
-    .unwrap();
+    let index: serde_json::Value =
+        serde_json::from_str(&read_lf(&vectors_dir().join("../../registry/index.json")).unwrap())
+            .unwrap();
     let entry = index
         .as_array()
         .unwrap()
