@@ -1,0 +1,57 @@
+[package]
+name = "gestura-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Gestura Shared Semantic Protocol (SSP) — the canonical wire contract for the Haptica Harmony B1 ring, hosts and intent targets: pure codec/types, no transport, no async; compiles to WASM untouched so the TypeScript SDK shares the exact Rust source of truth."
+keywords = ["gestura", "haptic", "ble", "gesture", "intent"]
+categories = ["encoding", "embedded", "wasm"]
+readme = "../../README.md"
+
+[lib]
+# rlib for the workspace; cdylib for the wasm-bindgen artifact.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+
+# WASM bindings (feature-gated so native builds stay lean).
+wasm-bindgen = { version = "0.2", optional = true }
+
+# JSON Schema generation for the v0.4 intent types (feature `schema`);
+# `schemas/*.schema.json` are generated from these derives and checked in.
+schemars = { workspace = true, optional = true }
+
+# On wasm32, uuid needs the `js` feature for a browser RNG.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+uuid = { version = "1.0", features = ["v4", "js"] }
+
+# `std::time::SystemTime::now()` is unimplemented on wasm32-unknown-unknown
+# (it traps with `unreachable`), so host timestamps come from `Date.now()`.
+# (wasm32-wasi has a real clock and keeps the std path.)
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+js-sys = "0.3"
+
+[features]
+default = []
+wasm = ["dep:wasm-bindgen"]
+schema = ["dep:schemars"]
+
+# rustc's wasm32 baseline emits bulk-memory, non-trapping float→int,
+# sign-extension and mutable-globals ops; wasm-pack invokes wasm-opt without
+# feature flags, so pass them explicitly or `-O` fails validation on older
+# binaryen releases (verified: binaryen 108 rejects sign-ext without it).
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = [
+    "-O",
+    "--enable-bulk-memory",
+    "--enable-nontrapping-float-to-int",
+    "--enable-sign-ext",
+    "--enable-mutable-globals",
+]

@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["crates/gestura-protocol"]
+
+[workspace.package]
+version = "0.4.0"
+edition = "2024"
+rust-version = "1.85"
+license = "LicenseRef-Gestura-Prosperity-1.1"
+authors = ["Gestura AI LLC <dev@gestura.ai>"]
+repository = "https://github.com/gestura-ai/gestura-sdk"
+homepage = "https://gestura.ai"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1.0", features = ["v4"] }
+schemars = "0.8"
+
+[profile.release]
+# Same profile the crate was built with in gestura-app (the TS package inlines
+# the wasm-pack release artifact; wasm-opt -O does the size work).
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

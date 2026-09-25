@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this repository are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.0.0/); crate versions track
+the protocol version they implement.
+
+## [Unreleased]
+
+## [0.4.0] - 2026-09-25
+
+### Added
+- Repository bootstrapped as the standalone home of the Shared Semantic Protocol and SDKs (decision 2026-09-24): `gestura-protocol` and `@gestura/ring-sdk` imported from `gestura-app@20bdfb7`, plus `docs/PROTOCOL.md` and the ratified v0.4 design document.
+- **SSP v0.4 intent layer** in `gestura-protocol` (ratified 2026-09-25): `Intent`, `IntentSource`, `IntentEvidence`, `IntentContext`, `IntentResult`, `IntentStatus`, `Manifest`, `ManifestRef`, `ActionSpec`, `SafetyClass`, `TelemetrySpec`, `AlertSpec`, `AlertSeverity`, `Telemetry`, `Alert`, `Modality`; new envelope tags `intent_result`, `telemetry`, `alert`, `manifest`, `manifest_ref` (events) and `intent` (command); the reserved namespaces `core.*`, `assistant.*`, `vehicle.*`, `media.*`, `home.*` and the core vocabulary constants; `SHARED_PROTOCOL_VERSION` is `0.4.0`.
+- `DeviceEvent` / `DeviceCommand` are the names of the envelope payload enums; `SimulatorEvent` / `SimulatorCommand` remain as deprecated aliases for one release (wire unchanged).
+- JSON Schema for the intent-layer types (`schemas/`, feature `schema`, drift-checked in CI) and golden conformance vectors (`conformance/v0.4/`) with byte-for-byte round-trip tests.
+- Manifest registry skeleton (`registry/`) with the first entry, the Gestura.app assistant target.
+- CI: native tests, clippy `-D warnings`, fmt, wasm32 check, schema drift check, TypeScript build/test/pack smoke, vr-hand example build.
