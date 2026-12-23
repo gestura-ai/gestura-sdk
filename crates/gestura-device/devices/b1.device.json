@@ -1,0 +1,43 @@
+{
+  "format": "gestura.device/1",
+  "id": "gestura.b1",
+  "name": "Haptica Harmony B1",
+  "kind": "ring",
+  "vendor": "Gestura AI",
+  "model": "Haptica B1",
+  "hardware_revision": "",
+  "firmware_version": "0.2.0",
+  "estimated": ["power", "recognizer"],
+  "wire": {
+    "protocol_version": "0.3.0",
+    "max_mtu": 498,
+    "max_connections": 1,
+    "remote_control": true
+  },
+  "gestures": ["tap", "double_tap", "hold", "swipe_left", "swipe_right", "rotate_cw", "rotate_ccw"],
+  "controls": [
+    { "id": "slider", "kind": "touch_slider", "label": "Touch strip", "resolution": 1000, "taps": true },
+    { "id": "motion", "kind": "motion", "label": "Motion" }
+  ],
+  "haptics": {
+    "patterns": ["confirm", "error", "tick", "double_tick", "waveform", "custom"],
+    "pattern_ms": { "confirm": 100, "error": 145, "tick": 15, "double_tick": 80, "custom": 15 },
+    "waveform": {
+      "max_samples": 1024,
+      "default_rate_hz": 8000,
+      "max_ms": 184,
+      "min_rate_hz": 1000,
+      "max_rate_hz": 48000
+    }
+  },
+  "streams": [{ "format": "c3.v1", "rate_hz": 100, "batch": 20 }],
+  "power": {
+    "source": "battery",
+    "capacity_mah": 20,
+    "curve_mv": [[0, 3300], [5, 3550], [10, 3650], [20, 3710], [40, 3780], [60, 3880], [80, 4020], [100, 4200]],
+    "loads_ua": { "active": 2000, "idle": 50, "connected": 30, "idle_after_s": 30 },
+    "low_percent": 10,
+    "shutdown_mv": 3300,
+    "charge": { "current_ma": 10, "min_temp_c": 0, "max_temp_c": 45 }
+  }
+}

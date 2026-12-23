@@ -16,9 +16,10 @@ cargo fmt --all
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features
 cargo check -p gestura-protocol --features wasm --target wasm32-unknown-unknown
+cargo check -p gestura-device --target wasm32-unknown-unknown
 cd sdk/typescript && npm run build && npm test
 ```
 
 ## Layout
 
-`crates/` Rust crates (`gestura-protocol` now; `gestura-intent` next) · `sdk/typescript` `@gestura/ring-sdk` · `schemas/` generated JSON Schema · `conformance/` golden vectors · `registry/` known target manifests · `docs/` protocol reference + ratified designs.
+`crates/` Rust crates (`gestura-protocol`, `gestura-device`; `gestura-intent` next) · `sdk/typescript` `@gestura/ring-sdk` · `schemas/` generated JSON Schema · `conformance/` golden vectors · `registry/` known target manifests · `docs/` protocol reference + ratified designs.

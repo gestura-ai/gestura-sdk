@@ -10,7 +10,7 @@ over that core: a pluggable transport plus a W3C UI-Events-style API.
 ```
 gestura-protocol (Rust)  ──wasm-pack──▶  wasm/  ──┐
                                                   ├─▶  @gestura/ring-sdk (this)
-RingTransport (Tauri / Mock / Web BT) ────────────┘
+RingTransport (Tauri / Simulator / Mock) ─────────┘
 ```
 
 ## Install / build
@@ -73,6 +73,20 @@ await ring.sendWaveform(myInt16Samples, 8000); // ≤1024 samples (device FIFO)
 await ring.takeOverHid(); // suppress the ring's standalone HID projection
 await ring.close();       // restores HID (if taken over), then disconnects
 ```
+
+### With the simulator, and no ring
+
+Start the [simulator](https://github.com/gestura-ai/haptic-harmony-simulator)
+with `--serve 47100`, then:
+
+```ts
+import { connectSimulator } from "@gestura/ring-sdk/simulator";
+
+const ring = await GesturaRing.open({ transport: await connectSimulator() });
+```
+
+It answers with the same bytes and refusals as the ring. Point
+`GESTURA_SIMULATOR` at its program to have `npm test` run against it.
 
 Prefer the streaming `.wasm` (25% smaller than the inlined base64)? Pass a
 loader:

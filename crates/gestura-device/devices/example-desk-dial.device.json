@@ -1,0 +1,29 @@
+{
+  "format": "gestura.device/1",
+  "id": "example.desk_dial",
+  "name": "Example desk dial",
+  "kind": "dial",
+  "vendor": "Example",
+  "model": "Desk Dial",
+  "hardware_revision": "1",
+  "firmware_version": "0.0.1",
+  "example": true,
+  "estimated": ["recognizer"],
+  "wire": {
+    "protocol_version": "0.3.0",
+    "max_mtu": 517,
+    "max_connections": 2,
+    "self_describing": true
+  },
+  "gestures": ["tap", "double_tap", "hold", "rotate_cw", "rotate_ccw"],
+  "controls": [
+    { "id": "knob", "kind": "encoder", "label": "Knob", "steps_per_turn": 24 },
+    { "id": "press", "kind": "button", "label": "Press the knob" }
+  ],
+  "haptics": {
+    "patterns": ["tick", "confirm"],
+    "pattern_ms": { "tick": 20, "confirm": 60 }
+  },
+  "recognizer": { "double_tap_ms": 500, "hold_ms": 800 },
+  "power": { "source": "external" }
+}
