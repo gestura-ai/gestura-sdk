@@ -5,4 +5,5 @@
 sdk/typescript/wasm/
 .DS_Store
 sdk/typescript/LICENSE
+sdk/typescript/NOTICE
 sdk/typescript/*_NOTICES.*

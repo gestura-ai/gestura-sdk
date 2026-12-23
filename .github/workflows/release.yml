@@ -99,21 +99,21 @@ jobs:
         npm ci
         npm run build
         npm test
-        cp ../../LICENSE .
+        cp ../../LICENSE ../../NOTICE .
         cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" RUST_LIBRARY_NOTICES.html
         cargo install cargo-about --locked --version 0.9.3 --features cli
         cargo about generate --locked --fail -c notices/about.toml \
           -m ../../crates/gestura-protocol/Cargo.toml --features wasm \
           notices/notices.hbs -o THIRD_PARTY_NOTICES.txt
         npm pack --pack-destination ../../dist
-        for file in LICENSE THIRD_PARTY_NOTICES.txt RUST_LIBRARY_NOTICES.html wasm/gestura_protocol_bg.wasm; do
+        for file in LICENSE NOTICE THIRD_PARTY_NOTICES.txt RUST_LIBRARY_NOTICES.html wasm/gestura_protocol_bg.wasm; do
           tar tzf ../../dist/gestura-ring-sdk-*.tgz | grep -x "package/$file"
         done
 
     - name: Package the schemas and test cases
       run: |
         tar czf "dist/gestura-schemas-and-vectors-${TAG#v}.tar.gz" \
-          LICENSE schemas conformance registry crates/gestura-device/conformance crates/gestura-device/devices
+          LICENSE NOTICE schemas conformance registry crates/gestura-device/conformance crates/gestura-device/devices
 
     - uses: actions/upload-artifact@v4
       with:

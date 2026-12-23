@@ -21,7 +21,7 @@ of the wire contract.
 - **Transport-agnostic core**, mirroring `RingTransport` in TS: the SDK core
   takes any object satisfying a small `RingTransport` protocol
   (`write(bytes)`, `read() -> bytes`, `subscribe(callback)`, `close()`).
-- **License**: `LicenseRef-Gestura-Prosperity-1.1`, same as the protocol
+- **License**: `Apache-2.0`, same as the protocol
   crate and TS SDK. (Note: public sites still say "MIT" — being corrected;
   see developer-platform audit 2026-07-10.)
 
@@ -113,5 +113,5 @@ events.
    (proposed above, keeps the workspace's crates/ purely internal).
 3. **Sync facade**: ship a blocking wrapper (`ring.sync.GesturaRing`) for
    notebook/scripting users in 0.2, or stay async-only until asked?
-4. Confirm Prosperity-1.1 for the Python artifacts (wheels embed the license
-   text; PyPI classifier will read `License :: Other/Proprietary`).
+4. Confirm Apache-2.0 for the Python artifacts (wheels embed the license
+   text; PyPI classifier will read `License :: OSI Approved :: Apache Software License`).
