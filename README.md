@@ -6,11 +6,11 @@ Everything here is the canonical source of truth: the ring firmware and the simu
 
 | Package | What | Status |
 |---|---|---|
-| [`crates/gestura-protocol`](crates/gestura-protocol) | Rust codec/types: envelopes, gestures, haptics, trust ladder, ring config, raw sensor frames, **v0.4 intent layer** (`Intent`, `IntentResult`, `Manifest`, `ManifestRef`, `Telemetry`, `Alert`). No transport, no async; compiles to WASM untouched. | v0.4.0 — protocol **SSP 0.4.0** (ratified 2026-09-25) |
+| [`crates/gestura-protocol`](crates/gestura-protocol) | Rust codec/types: envelopes, gestures, haptics, trust ladder, ring config, raw sensor frames, **v0.4 intent layer** (`Intent`, `IntentResult`, `Manifest`, `ManifestRef`, `Telemetry`, `Alert`). No transport, no async; compiles to WASM untouched. | v0.4.1 — protocol **SSP 0.4.0** (ratified 2026-09-25) |
 | [`crates/gestura-device`](crates/gestura-device) | Device files, the descriptor, and `DeviceLink`/`DeviceSession`: one interface for real and simulated devices. No I/O; compiles to WASM. See [`docs/DEVICES.md`](docs/DEVICES.md). | 0.1.0 — proposal |
-| [`sdk/typescript`](sdk/typescript) | `@gestura/ring-sdk`: W3C-style event API over the Rust core compiled to WebAssembly (inlined, no bundler plugin). Transports: in-memory mock, Tauri (gestura-gui raw GATT passthrough), the desktop simulator over WebSocket; Web Bluetooth next. | 0.3.1 — pre-release, unpublished |
+| [`sdk/typescript`](sdk/typescript) | `@gestura/ring-sdk`: W3C-style event API over the Rust core compiled to WebAssembly (inlined, no bundler plugin). Transports: in-memory mock, Tauri (gestura-gui raw GATT passthrough), the desktop simulator over WebSocket; Web Bluetooth next. | 0.4.1 — not on npm yet; the package is in each [release](https://github.com/gestura-ai/gestura-sdk/releases) |
 | [`schemas/`](schemas) | JSON Schema (draft 2020-12) generated from the Rust types for `Intent`, `IntentResult`, `Manifest`, `ManifestRef`, `Telemetry`, `Alert`. Regenerate with `cargo run -p gestura-protocol --features schema --example gen-schemas`; CI fails if they drift. | generated |
-| [`conformance/`](conformance) | Golden wire vectors. `v0.4/` covers every intent-layer envelope; the crate's tests decode and re-encode each one byte-for-byte. `ring-v0.3/` holds ring cases that the firmware and the simulator both run. The firmware's own vectors stay in its `conformance/`. | v0.4, v0.3 |
+| [`conformance/`](conformance) | Golden wire vectors. `v0.4/` covers every intent-layer envelope; the crate's tests decode and re-encode each one byte-for-byte. Ring cases that the firmware and the simulator both run are in `crates/gestura-device/conformance/`. The firmware's own vectors stay in its `conformance/`. | v0.4 |
 | [`registry/`](registry) | Manifest registry: known target manifests keyed by `(target_id, manifest_version, sha256)`, so a host can resolve a BLE node's `ManifestRef` without fetching the manifest over GATT. | skeleton |
 | [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | The protocol reference (GATT allocation, envelopes, vocabularies, trust, C3 byte map). | canonical |
 | [`docs/ssp-v0.4-intent-layer.md`](docs/ssp-v0.4-intent-layer.md) | The ratified v0.4 design: why an intent layer, types, core vocabulary, binding profiles, router contract, safety classes, BLE target device class, landing plan. | ratified 2026-09-25 |
@@ -31,7 +31,22 @@ Rust 1.85+ (edition 2024). The TypeScript build needs `wasm-pack` and the `wasm3
 
 ## Versioning
 
-`gestura_protocol::SHARED_PROTOCOL_VERSION` is the protocol version carried in every envelope (`0.4.0`). Hosts never gate on it: v0.4 messages are new `event_kind`/`command_kind` tags that v0.3 peers (the ring) never see, and a v0.4 host reads a v0.3 ring unchanged. The crate version tracks the protocol version; the TypeScript package has its own.
+`gestura_protocol::SHARED_PROTOCOL_VERSION` is the protocol version carried in every envelope (`0.4.0`). Hosts never gate on it: v0.4 messages are new `event_kind`/`command_kind` tags that v0.3 peers (the ring) never see, and a v0.4 host reads a v0.3 ring unchanged. The crate's major and minor version track the protocol version; `gestura-device` has its own.
+
+## Releases
+
+Work goes from a feature branch into `dev`, and from `dev` into `main`, each by pull request with every check passing and an ordinary merge commit. Releases come from `main`.
+
+1. On a branch from `dev`, set the version in `Cargo.toml` and `sdk/typescript/package.json`, and give the version its own section in `CHANGELOG.md`.
+2. Merge it into `dev`, then `dev` into `main`.
+3. Run the `Release` workflow on `main` with the tag, such as `v0.4.1`. It tests and builds the packages, signs them with GitHub's build provenance, checks the signatures, and leaves a **draft** release.
+4. Read the draft, then publish it. Publishing makes the tag.
+
+The workflow uploads nothing to npm or crates.io. To check a downloaded file:
+
+```bash
+gh attestation verify gestura-ring-sdk-0.4.1.tgz --repo gestura-ai/gestura-sdk
+```
 
 ## History
 

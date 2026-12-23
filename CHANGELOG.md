@@ -6,10 +6,13 @@ the protocol version they implement.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-23
+
 ### Added
 - `gestura-device`: device files (`*.device.json`), private overlays, options, a self-description for unregistered hardware, and `DeviceLink`/`DeviceSession`, one interface for a real and a simulated device. Files for the B1 and a made-up desk dial. Design in `docs/DEVICES.md`; characteristic C4 in it is **proposed, not ratified**.
-- `conformance/ring-v0.3/`: cases for settings and haptic commands, shared by the ring firmware and the simulator.
+- `crates/gestura-device/conformance/ring-v0.3/`: cases for settings and haptic commands, shared by the ring firmware and the simulator.
 - `@gestura/ring-sdk/simulator`: connects to the desktop simulator with no Bluetooth.
+- Releases: the `Release` workflow builds the packages, signs them with GitHub's build provenance and prepares a draft.
 
 ### Fixed
 - Custom waveforms reach the ring. A long haptic command now goes out as several writes that the ring joins; before, it was one write that Bluetooth can't carry. A TypeScript transport can say how much one write takes with `maxWriteLength`.

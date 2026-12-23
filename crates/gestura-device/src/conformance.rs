@@ -13,8 +13,8 @@ macro_rules! case {
     ($path:literal) => {
         Case {
             name: $path,
-            scenario: include_str!(concat!("../../../conformance/", $path, ".scenario")),
-            expected: include_str!(concat!("../../../conformance/", $path, ".expected")),
+            scenario: include_str!(concat!("../conformance/", $path, ".scenario")),
+            expected: include_str!(concat!("../conformance/", $path, ".expected")),
         }
     };
 }

@@ -1,6 +1,6 @@
 {
   "name": "@gestura/ring-sdk",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "TypeScript SDK for the Gestura Haptica Harmony B1 ring and its simulator. Wraps the Rust Shared Semantic Protocol (compiled to WebAssembly) with an ergonomic, W3C-style event API. Transport-agnostic: ships a Tauri adapter today, Web Bluetooth next.",
   "type": "module",
   "main": "./dist/index.js",

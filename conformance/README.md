@@ -15,7 +15,7 @@ the simulator's embedded device core in its CI.
 
 ## Ring cases
 
-`ring-v0.3/*.scenario` feed settings and commands to a device, one per line;
+`crates/gestura-device/conformance/ring-v0.3/*.scenario` feed settings and commands to a device, one per line;
 `*.expected` is what comes out. The format is the firmware's own
 (`haptic-basic-firmware/conformance/`), so either side can run the other's
 files. `gestura_device::conformance` hands them to Rust tests, and the simulator
