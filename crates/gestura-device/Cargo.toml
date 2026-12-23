@@ -12,7 +12,7 @@ keywords = ["gestura", "ble", "gesture", "haptic", "device"]
 categories = ["encoding", "embedded"]
 
 [dependencies]
-gestura-protocol = { path = "../gestura-protocol" }
+gestura-protocol = { path = "../gestura-protocol", version = "0.4.1" }
 async-trait = "0.1"
 serde = { workspace = true }
 serde_json = { workspace = true }
