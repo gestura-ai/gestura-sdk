@@ -37,4 +37,4 @@ Rust 1.85+ (edition 2024). The TypeScript build needs `wasm-pack` and the `wasm3
 
 ## License
 
-[GPSL-1.1](LICENSE) — Gestura Prosperity Software License 1.1 (`LicenseRef-Gestura-Prosperity-1.1`): free for noncommercial use and for commercial use below the revenue threshold; see the license for the revenue-sharing terms above it.
+[Apache License 2.0](LICENSE).

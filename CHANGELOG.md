@@ -6,6 +6,9 @@ the protocol version they implement.
 
 ## [Unreleased]
 
+### Changed
+- The license is now Apache 2.0, in place of the Gestura Prosperity Software License 1.1.
+
 ## [0.4.0] - 2026-09-25
 
 ### Added
