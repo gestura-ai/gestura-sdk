@@ -72,6 +72,18 @@ describe("real WASM core", () => {
     expect(wave.payload.command.pattern.data).toBe("AADoAxj8");
   });
 
+  it("sends a long waveform in pieces the ring can join, and never mixes two", async () => {
+    const transport = new MockTransport(244);
+    const ring = await GesturaRing.open({ transport });
+    await Promise.all([ring.sendWaveform(new Int16Array(1024).fill(1)), ring.sendWaveform(new Int16Array(1024).fill(2))]);
+    const texts = transport.writes.map(({ bytes }) => dec.decode(bytes));
+    expect(Math.max(...texts.map((text) => text.length))).toBe(244);
+    const starts = texts.flatMap((text, i) => (text.startsWith('{"protocol_version"') ? [i] : []));
+    expect(starts).toEqual([0, texts.length / 2]);
+    const commands = [texts.slice(0, starts[1]), texts.slice(starts[1])].map((parts) => JSON.parse(parts.join("")));
+    expect(commands.map(({ sequence }) => sequence)).toEqual([1, 2]);
+  });
+
   it("maps all seven device-truth gestures to typed events AND real actions", async () => {
     const transport = new MockTransport();
     const ring = await GesturaRing.open({ transport });

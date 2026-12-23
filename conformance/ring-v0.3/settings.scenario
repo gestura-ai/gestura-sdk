@@ -1,0 +1,6 @@
+# Settings: 1 to 4 bytes, and the bytes left out keep their value
+CFG ff 01 0f 00
+CFG 80 00 70
+CFG ff
+CFG ff 00 0c
+CFG ff 00 40

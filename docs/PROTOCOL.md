@@ -41,12 +41,25 @@ simulator's device-core path uses the same uptime semantics.
 **Transport realities** (mirrored by the simulator's strict-transport mode):
 notifications larger than the negotiated ATT payload (MTU − 3) fail silently
 on hardware — state snapshots (~400 B) need MTU ≥ ~460, so hosts must
-negotiate MTU (firmware supports up to 498). Writes beyond the ATT payload
-(e.g. waveform commands) travel as GATT long writes (prepared writes
-assembled by offset). The device is single-connection (`BT_MAX_CONN=1`),
+negotiate MTU (firmware supports up to 498). Commands beyond the ATT payload
+go in pieces, see below. The device is single-connection,
 re-advertises on disconnect, and **resets trust to untrusted on every
 disconnect** (bonds persist across reboots; trust state does not survive a
 link drop).
+
+**Long commands.** Bluetooth ends a value at 512 bytes, and a waveform command
+is up to about 3 KB, so no single write can carry one, long writes included.
+A host sends it as several ordinary writes with response, one after the other,
+each at most MTU − 3 bytes. The device joins them until the JSON is complete,
+then plays it and sends one ack. It starts over when:
+
+- a write begins with `{"protocol_version"`, or is a complete command itself;
+- more than 2 seconds passed since the last piece;
+- the connection drops.
+
+More than 3072 bytes in total is refused with ATT 0x13 and the ack
+`waveform too large`. Both SDKs split for you. Don't send the
+pieces as prepared writes.
 
 ## GATT allocation (FINAL, firmware-minted base, user-ratified 2026-07-02)
 
@@ -55,7 +68,7 @@ Base `E3B742D4-51C9-4F0E-9D26-7A48C1F0B9xx`, last byte = ordinal:
 | xx | Role | Props | Notes |
 |----|------|-------|-------|
 | BC | Ring service | — | |
-| BD | Haptic command | write | trust-gated (Enrolled+) |
+| BD | Haptic command | write | needs a bonded link |
 | BE | Gesture event | notify | bare `ProtocolEnvelope<SimulatorEvent>` (firmware truth, golden vectors 2026-07-08); the simulator's legacy `BleGestureData` wrapper (envelope in `data`) is still accepted by every host — `protocol::decode_gesture_notification` handles both |
 | BF | Battery level | read+notify | raw byte or `BleBatteryData` JSON |
 | C0 | OTA update | write+indicate | MCUmgr/SMP (firmware) |
@@ -95,7 +108,13 @@ duration_ms}`. Read-aliases for v0.1.0 peers: `success`→confirm,
 `notify`→tick. Waveform limits (from the BOS1921 datasheet pass, 2026-07-07):
 samples are **12-bit two's-complement sent as int16** (not 8-bit PCM),
 device FIFO is 1024 samples, so firmware rejects >1024 samples (2 KiB)
-until streaming refill lands; the protocol-level cap stays 4 KiB.
+until streaming refill lands; the protocol-level cap stays 4 KiB. The ring
+plays rates from 1 to 48 kHz and waveforms up to 184 ms.
+
+**When a haptic doesn't play**, the write still succeeds if the command was
+understood, and the ack is `denied` with a reason for people to read: `battery
+too low for haptics`, `too cold for haptics`, `haptics are off`, `another
+waveform is waiting` or `waveform not playable`.
 
 ## Config characteristic layout (C2)
 
