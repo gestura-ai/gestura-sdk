@@ -6,6 +6,9 @@ the protocol version they implement.
 
 ## [Unreleased]
 
+### Fixed
+- CI: macOS jobs run on `macos-15` (`macos-14` runners were retired and the job was cancelled every time); `serde_json` 1.0.157 clears three 2026 advisories in the security audit.
+
 ## [0.4.0] - 2026-09-25
 
 ### Added
