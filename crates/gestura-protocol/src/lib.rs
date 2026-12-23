@@ -198,13 +198,38 @@ pub enum TrustState {
 
 /// Degraded conditions that can gate privileged behavior.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[cfg_attr(
+    feature = "schema",
+    derive(schemars::JsonSchema),
+    schemars(transform = only_choice)
+)]
 #[serde(rename_all = "snake_case")]
 pub enum DegradedMode {
     LowBattery,
     SensorFault,
     FirmwareMismatch,
     OperatorBlocked,
+    /// A word this version doesn't know, kept as it came. Show it as a problem
+    /// that the device reports. Not a word of the protocol, so the schema leaves
+    /// it out.
+    #[serde(untagged)]
+    #[cfg_attr(feature = "schema", schemars(skip))]
+    Other(String),
+}
+
+/// Writes an `anyOf` with one entry as that entry.
+#[cfg(feature = "schema")]
+fn only_choice(schema: &mut schemars::Schema) {
+    let only = match schema.get("anyOf").and_then(|c| c.as_array()) {
+        Some(choices) if choices.len() == 1 => choices[0].as_object().cloned(),
+        _ => None,
+    };
+    if let Some(only) = only {
+        schema.remove("anyOf");
+        for (key, value) in only {
+            schema.insert(key, value);
+        }
+    }
 }
 
 /// Full device-state snapshot (v0.3.0: typed; previously consumed loosely).
@@ -825,6 +850,20 @@ impl SensorFrame {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_degraded_mode_that_is_not_known_is_kept() {
+        let json = r#"["low_battery","something_new"]"#;
+        let modes: Vec<DegradedMode> = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            modes,
+            [
+                DegradedMode::LowBattery,
+                DegradedMode::Other("something_new".into()),
+            ]
+        );
+        assert_eq!(serde_json::to_string(&modes).unwrap(), json);
+    }
 
     /// Decodes the exact firmware golden vector
     /// (`conformance/vectors/sensor_frame.expected`, device-core 1.1) and

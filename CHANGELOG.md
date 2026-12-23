@@ -6,8 +6,21 @@ the protocol version they implement.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-23
+
+### Added
+- `gestura-device`: device files (`*.device.json`), private overlays, options, a self-description for unregistered hardware, and `DeviceLink`/`DeviceSession`, one interface for a real and a simulated device. Files for the B1 and a made-up desk dial. Design in `docs/DEVICES.md`; characteristic C4 in it is **proposed, not ratified**.
+- `crates/gestura-device/conformance/ring-v0.3/`: cases for settings and haptic commands, shared by the ring firmware and the simulator.
+- `@gestura/ring-sdk/simulator`: connects to the desktop simulator with no Bluetooth.
+- Releases: the `Release` workflow builds the packages, signs them with GitHub's build provenance and prepares a draft.
+
 ### Changed
 - The license is now Apache 2.0, in place of the Gestura Prosperity Software License 1.1.
+
+### Fixed
+- A state message with a word in `degraded_modes` that the SDK doesn't know is read, and the word is kept (`DegradedMode::Other`). Before, the whole message was lost.
+- Custom waveforms reach the ring. A long haptic command now goes out as several writes that the ring joins; before, it was one write that Bluetooth can't carry. A TypeScript transport can say how much one write takes with `maxWriteLength`.
+- `docs/PROTOCOL.md` said long writes carry waveform commands, and that haptics need an enrolled host. It now says what ring firmware 0.2.0 does.
 
 ## [0.4.0] - 2026-09-25
 

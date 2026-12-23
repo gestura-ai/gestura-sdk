@@ -1,0 +1,2 @@
+# A command of another kind is not a haptic, even if something in it looks like one
+HAPTIC {"protocol_version":"0.4.0","message_kind":"command","message_id":"x","sequence":21,"timestamp_ms":0,"payload":{"command_kind":"intent","command":{"pattern":{"pattern_kind":"tick"}}}}

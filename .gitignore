@@ -4,3 +4,5 @@
 # wasm-pack output (sdk/typescript: npm run build:wasm) — built from crates/gestura-protocol.
 sdk/typescript/wasm/
 .DS_Store
+sdk/typescript/LICENSE
+sdk/typescript/*_NOTICES.*

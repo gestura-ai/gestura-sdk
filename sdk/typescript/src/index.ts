@@ -20,7 +20,7 @@
  */
 
 import { loadWasm, type GesturaWasm, type RingUuids } from "./wasm.js";
-import type { RingTransport } from "./transport.js";
+import { MAX_VALUE, type RingTransport } from "./transport.js";
 
 export type { RingTransport } from "./transport.js";
 export { MockTransport } from "./transport.js";
@@ -58,7 +58,16 @@ export interface SensorFrame {
  */
 export type TrustState = "discovered" | "bonded" | "enrolled" | "attested" | "revoked";
 
-export type DegradedMode = "low_battery" | "sensor_fault" | "firmware_mismatch" | "operator_blocked";
+/**
+ * What a device reports as wrong with itself. A newer device may send a word
+ * that isn't listed here: show it as a problem that the device reports.
+ */
+export type DegradedMode =
+  | "low_battery"
+  | "sensor_fault"
+  | "firmware_mismatch"
+  | "operator_blocked"
+  | (string & {});
 
 export interface BatterySnapshot {
   level_percent: number;
@@ -203,6 +212,8 @@ export class GesturaRing extends EventTarget {
   private unsubscribers: Array<() => void> = [];
   private hidSuppressed = false;
   private snapshot: DeviceStateSnapshot | undefined;
+  /** Settles when the last haptic command is out, so pieces never mix. */
+  private sending: Promise<unknown> = Promise.resolve();
 
   private constructor(
     private readonly transport: RingTransport,
@@ -347,8 +358,18 @@ export class GesturaRing extends EventTarget {
   private async writeHaptic(patternJson: string): Promise<bigint> {
     const seq = this.seq++;
     const bytes = this.wasm.encodeHapticCommand(seq, patternJson);
-    await this.transport.write(this.uuids.hapticCommand, bytes);
+    const sent = this.sending.then(() => this.writeInPieces(this.uuids.hapticCommand, bytes));
+    this.sending = sent.catch(() => {});
+    await sent;
     return seq;
+  }
+
+  /** The ring joins the pieces until the JSON is complete (PROTOCOL.md, "Long commands"). */
+  private async writeInPieces(uuid: string, bytes: Uint8Array): Promise<void> {
+    const size = Math.max(1, Math.min(this.transport.maxWriteLength ?? 180, MAX_VALUE));
+    for (let at = 0; at < bytes.length; at += size) {
+      await this.transport.write(uuid, bytes.slice(at, at + size));
+    }
   }
 
   /**

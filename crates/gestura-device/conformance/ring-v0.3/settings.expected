@@ -1,0 +1,6 @@
+# device-core 1.1 / wire 0.3.0
+CFGREAD ff 01 0f 00 hid=0
+CFGREAD 80 00 70 00 hid=0
+CFGREAD ff 00 70 00 hid=0
+CFGREAD ff 00 0c 00 hid=0
+CFGREAD ff 00 40 00 hid=0

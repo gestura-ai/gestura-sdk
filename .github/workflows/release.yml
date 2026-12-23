@@ -1,0 +1,171 @@
+name: Release
+
+# Tests and builds the packages, signs them with GitHub's build provenance,
+# checks the signatures, and leaves a draft release for a person to publish.
+# Nothing goes to npm or crates.io from here.
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag of the release to prepare (for example v0.4.1)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  NODE_VERSION: 'lts/*'
+  RUST_VERSION: '1.95.0'
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  prepare:
+    name: Check tag and versions
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.release.outputs.published }}
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Releases come from main
+      if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+      run: |
+        echo "Run this on main, not on $GITHUB_REF_NAME" >&2
+        exit 1
+
+    - name: Tag, crate and npm versions agree
+      run: |
+        python3 - <<'PY'
+        import json, os, pathlib, re, tomllib
+        tag = os.environ['TAG']
+        crate = tomllib.loads(pathlib.Path('Cargo.toml').read_text())['workspace']['package']['version']
+        npm = json.loads(pathlib.Path('sdk/typescript/package.json').read_text())['version']
+        if not re.fullmatch(r'v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?', tag):
+            raise SystemExit(f'Not a release tag: {tag}')
+        if not tag[1:] == crate == npm:
+            raise SystemExit(f'{tag} does not match the crate ({crate}) and npm package ({npm})')
+        PY
+        python3 scripts/changelog_section.py "${TAG#v}" > /dev/null
+
+    # Publishing a draft makes its tag, which starts this workflow again.
+    - name: Leave a published release alone
+      id: release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+        echo "published=$([[ $draft == false ]] && echo true || echo false)" | tee -a "$GITHUB_OUTPUT"
+
+  package:
+    name: Test and package
+    needs: prepare
+    if: needs.prepare.outputs.published == 'false'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Rust (with wasm32 target)
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: ${{ env.RUST_VERSION }}
+        targets: wasm32-unknown-unknown
+
+    - name: Install wasm-pack
+      run: cargo install wasm-pack --locked
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+
+    - name: Test and package the crates
+      run: |
+        cargo test --workspace --all-features --locked
+        cargo package --workspace --locked
+        mkdir -p dist
+        cp target/package/*.crate dist/
+
+    - name: Test and package the TypeScript SDK
+      working-directory: sdk/typescript
+      run: |
+        npm ci
+        npm run build
+        npm test
+        cp ../../LICENSE ../../NOTICE .
+        cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" RUST_LIBRARY_NOTICES.html
+        cargo install cargo-about --locked --version 0.9.3 --features cli
+        cargo about generate --locked --fail -c notices/about.toml \
+          -m ../../crates/gestura-protocol/Cargo.toml --features wasm \
+          notices/notices.hbs -o THIRD_PARTY_NOTICES.txt
+        npm pack --pack-destination ../../dist
+        for file in LICENSE NOTICE THIRD_PARTY_NOTICES.txt RUST_LIBRARY_NOTICES.html wasm/gestura_protocol_bg.wasm; do
+          tar tzf ../../dist/gestura-ring-sdk-*.tgz | grep -x "package/$file"
+        done
+
+    - name: Package the schemas and test cases
+      run: |
+        tar czf "dist/gestura-schemas-and-vectors-${TAG#v}.tar.gz" \
+          LICENSE NOTICE schemas conformance registry crates/gestura-device/conformance crates/gestura-device/devices
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: packages
+        path: dist
+        if-no-files-found: error
+
+  draft:
+    name: Sign and draft the release
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/download-artifact@v4
+      with:
+        name: packages
+        path: dist
+
+    - name: List checksums
+      working-directory: dist
+      run: sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS . && cat SHA256SUMS
+
+    - name: Sign build provenance
+      uses: actions/attest-build-provenance@v2
+      with:
+        subject-path: 'dist/*'
+
+    - name: Check every signature
+      run: |
+        for file in dist/*; do
+          gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+        done
+
+    - name: Draft the release
+      run: |
+        {
+          python3 scripts/changelog_section.py "${TAG#v}"
+          printf '\n## Signatures\n\n'
+          printf 'Every file here is signed with GitHub build provenance, which shows that this repository built it from commit %s. Check one with:\n\n' "$GITHUB_SHA"
+          printf '```bash\ngh attestation verify <file> --repo %s\n```\n' "$GITHUB_REPOSITORY"
+        } > notes.md
+        if gh release view "$TAG" > /dev/null 2>&1; then
+          gh release delete "$TAG" --yes
+        fi
+        args=(--draft --title "Gestura SDK $TAG" --notes-file notes.md --target "$GITHUB_SHA")
+        [[ "$TAG" == *-* ]] && args+=(--prerelease)
+        gh release create "$TAG" dist/* "${args[@]}"

@@ -6,12 +6,21 @@
  * next adapter.
  */
 
+/** Bluetooth's longest value. */
+export const MAX_VALUE = 512;
+
 /** Moves raw bytes to/from ring GATT characteristics, keyed by UUID. */
 export interface RingTransport {
   /** Subscribe to notifications on a characteristic. Returns an unsubscribe fn. */
   onNotify(uuid: string, cb: (bytes: Uint8Array) => void): () => void;
-  /** Write bytes to a characteristic (long-write assembly is the transport's job). */
+  /** One write with response, of at most `maxWriteLength` bytes. The SDK splits longer commands. */
   write(uuid: string, bytes: Uint8Array): Promise<void>;
+  /**
+   * The most bytes one write carries: the connection's MTU less 3, and never
+   * more than 512. Leave it out if the transport can't tell; the SDK then uses
+   * 180, which every connection that can carry a state message takes.
+   */
+  readonly maxWriteLength?: number;
   /** Read a characteristic's current value. */
   read(uuid: string): Promise<Uint8Array>;
   /** Release the connection (restores device HID projection etc. host-side). */
@@ -27,6 +36,8 @@ export class MockTransport implements RingTransport {
   private listeners = new Map<string, Set<(b: Uint8Array) => void>>();
   private store = new Map<string, Uint8Array>();
   readonly writes: { uuid: string; bytes: Uint8Array }[] = [];
+
+  constructor(readonly maxWriteLength: number = MAX_VALUE) {}
 
   /** Seed a readable characteristic's value (e.g. config default). */
   seed(uuid: string, bytes: Uint8Array): void {
