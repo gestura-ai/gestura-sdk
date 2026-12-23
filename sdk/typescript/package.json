@@ -31,6 +31,8 @@
     "dist",
     "wasm",
     "src",
+    "THIRD_PARTY_NOTICES.txt",
+    "RUST_LIBRARY_NOTICES.html",
     "!src/**/*.test.ts",
     "!dist/**/*.test.*"
   ],
