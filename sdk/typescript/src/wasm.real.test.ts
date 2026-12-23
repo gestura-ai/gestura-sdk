@@ -146,6 +146,14 @@ describe("real WASM core", () => {
     });
     expect(ring.trustState).toBe("bonded");
 
+    // A word that this version doesn't know must not cost the whole message.
+    const modes = ["low_battery", "something_new"];
+    transport.emit(
+      ring.ringUuids.stateSnapshot,
+      enc.encode(GOLDEN_SNAPSHOT.replace('"degraded_modes":[]', `"degraded_modes":${JSON.stringify(modes)}`)),
+    );
+    expect(ring.lastSnapshot?.degraded_modes).toEqual(modes);
+
     transport.emit(
       ring.ringUuids.stateSnapshot,
       envelope({ event_kind: "ack", event: { sequence: 1, status: "denied", reason: "not bonded" } }),
