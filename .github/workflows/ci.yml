@@ -53,6 +53,7 @@ jobs:
       run: |
         cargo check -p gestura-protocol --features wasm --target wasm32-unknown-unknown
         cargo check -p gestura-protocol --features wasm,hash --target wasm32-unknown-unknown
+        cargo check -p gestura-device --target wasm32-unknown-unknown
 
     - name: Generated files are what the crate would write
       if: matrix.os == 'ubuntu-latest'

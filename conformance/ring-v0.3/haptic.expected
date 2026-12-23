@@ -1,0 +1,25 @@
+# device-core 1.1 / wire 0.3.0
+DECODED pattern=0 seq=1 n_samples=0 rate=0
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-1","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":1,"status":"ok","reason":null}}}
+DECODED pattern=1 seq=2 n_samples=0 rate=0
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-2","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":2,"status":"ok","reason":null}}}
+DECODED pattern=2 seq=3 n_samples=0 rate=0
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-3","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":3,"status":"ok","reason":null}}}
+DECODED pattern=3 seq=4 n_samples=0 rate=0
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-4","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":4,"status":"ok","reason":null}}}
+DECODED pattern=2 seq=5 n_samples=0 rate=0
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-5","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":5,"status":"ok","reason":null}}}
+DECODED pattern=4 seq=6 n_samples=5 rate=8000
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-6","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":6,"status":"ok","reason":null}}}
+DECODED pattern=0 seq=7 n_samples=0 rate=0
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-7","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":7,"status":"ok","reason":null}}}
+DECODED pattern=2 seq=8 n_samples=0 rate=0
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-8","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":8,"status":"ok","reason":null}}}
+DECODED pattern=2 seq=9 n_samples=0 rate=0
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-9","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":9,"status":"ok","reason":null}}}
+REJECTED err=-22
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-10","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":10,"status":"error","reason":"payload did not decode as a haptic command"}}}
+DECODED pattern=4 seq=11 n_samples=1024 rate=8000
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-11","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":11,"status":"ok","reason":null}}}
+REJECTED err=-90
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-12","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":12,"status":"error","reason":"waveform too large"}}}

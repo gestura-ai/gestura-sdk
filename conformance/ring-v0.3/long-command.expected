@@ -1,0 +1,36 @@
+# the ring firmware's haptic_write
+WROTE 00
+WROTE 00
+WROTE 00
+WROTE 00
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-1","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":1,"status":"ok","reason":null}}}
+WROTE 00
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-2","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":2,"status":"ok","reason":null}}}
+WROTE 00
+WROTE 00
+WROTE 00
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-3","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":4,"status":"ok","reason":null}}}
+WROTE 00
+WROTE 00
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-4","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":0,"status":"error","reason":"payload did not decode as a haptic command"}}}
+WROTE 13
+WROTE 00
+WROTE 00
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-5","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":6,"status":"denied","reason":"waveform not playable"}}}
+WROTE 00
+WROTE 00
+WROTE 00
+WROTE 00
+WROTE 00
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-6","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":7,"status":"denied","reason":"waveform not playable"}}}
+WROTE 00
+WROTE 00
+WROTE 00
+WROTE 00
+WROTE 00
+WROTE 00
+WROTE 00
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-7","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":0,"status":"error","reason":"waveform too large"}}}
+WROTE 13
+ACK {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-8","sequence":0,"timestamp_ms":0,"payload":{"event_kind":"ack","event":{"sequence":9,"status":"ok","reason":null}}}
+WROTE 00
