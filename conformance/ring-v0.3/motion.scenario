@@ -1,0 +1,56 @@
+# Motion readings: IMU <ax ay az in mg> <gx gy gz in thousandths of a degree a second>
+CFG ff 00 ff 01
+# lying still is nothing
+T 1000
+IMU 0 0 1000 0 0 0
+T 1010
+IMU 0 0 1000 0 0 0
+# one knock
+T 2000
+IMU 0 0 2000 0 0 0
+T 2010
+IMU 0 0 1000 0 0 0
+T 2350
+IMU 0 0 1000 0 0 0
+T 2360
+IMU 0 0 1000 0 0 0
+# a jerk of exactly the threshold is not a knock, one more is
+T 4000
+IMU 0 0 1350 0 0 0
+T 4400
+IMU 0 0 1350 0 0 0
+T 5000
+IMU 0 0 999 0 0 0
+T 5400
+IMU 0 0 999 0 0 0
+# turning has to last 150 ms, one way
+T 6000
+IMU 0 0 999 12000 0 0
+T 6140
+IMU 0 0 999 12000 0 0
+T 6145
+IMU 0 0 999 0 0 0
+T 7000
+IMU 0 0 999 -12000 0 0
+T 7150
+IMU 0 0 999 -12000 0 0
+T 7160
+IMU 0 0 999 0 0 0
+T 8000
+IMU 0 0 999 12000 0 0
+T 8100
+IMU 0 0 999 -12000 0 0
+T 8200
+IMU 0 0 999 12000 0 0
+T 8300
+IMU 0 0 999 0 0 0
+# at the lowest sensitivity it takes three times as much
+CFG 00
+T 9000
+IMU 0 0 2000 0 0 0
+T 9400
+IMU 0 0 2000 0 0 0
+T 10000
+IMU 0 0 3100 0 0 0
+T 10400
+IMU 0 0 3100 0 0 0

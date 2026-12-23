@@ -1,0 +1,28 @@
+# Settings: 1 to 4 bytes, and the bytes left out keep their value
+CFG ff 01 0f 00
+CFG 80 00 70
+CFG ff
+# only swipes on: bits 2 and 3
+CFG ff 00 0c
+T 1000
+TOUCH 1 500 0
+T 1080
+TOUCH 0 500 1
+T 2000
+TOUCH 1 100 3
+T 2100
+TOUCH 0 600 0
+T 3000
+TOUCH 1 500 0
+T 4000
+TOUCH 0 500 0
+# only hold on: bit 6
+CFG ff 00 40
+T 5000
+TOUCH 1 100 3
+T 5100
+TOUCH 0 600 0
+T 6000
+TOUCH 1 500 0
+T 7000
+TOUCH 0 500 0

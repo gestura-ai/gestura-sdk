@@ -1,0 +1,15 @@
+# The second knock of a double tap ends in a jerk of its own. It is not a third
+# tap.
+CFG ff 00 ff 01
+T 1000
+IMU 0 0 1000 0 0 0
+T 2000
+IMU 0 0 2000 0 0 0
+T 2010
+IMU 0 0 1000 0 0 0
+T 2200
+IMU 0 0 2000 0 0 0
+T 2210
+IMU 0 0 1000 0 0 0
+T 2600
+IMU 0 0 1000 0 0 0

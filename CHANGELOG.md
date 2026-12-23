@@ -6,6 +6,11 @@ the protocol version they implement.
 
 ## [Unreleased]
 
+### Added
+- `gestura-device`: device files (`*.device.json`), private overlays, options, a self-description for unregistered hardware, and `DeviceLink`/`DeviceSession`, one interface for a real and a simulated device. Files for the B1 and a made-up desk dial. Design in `docs/DEVICES.md`; characteristic C4 in it is **proposed, not ratified**.
+- `conformance/ring-v0.3/`: ring cases for the firmware and the simulator. `conformance/ring-proposed/`: behaviour not agreed yet.
+- `@gestura/ring-sdk/simulator`: connects to the desktop simulator with no Bluetooth.
+
 ## [0.4.0] - 2026-09-25
 
 ### Added

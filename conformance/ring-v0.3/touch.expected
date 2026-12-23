@@ -1,0 +1,7 @@
+# device-core 1.1 / wire 0.3.0
+CFGREAD ff 00 ff 01 hid=1
+EVENT {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-1","sequence":0,"timestamp_ms":1080,"payload":{"event_kind":"gesture","event":{"gesture":{"gesture_kind":"tap"},"confidence":0.800,"timestamp_ms":1080}}}
+EVENT {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-2","sequence":1,"timestamp_ms":2100,"payload":{"event_kind":"gesture","event":{"gesture":{"gesture_kind":"swipe","direction":"right"},"confidence":0.850,"timestamp_ms":2100}}}
+EVENT {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-3","sequence":2,"timestamp_ms":4100,"payload":{"event_kind":"gesture","event":{"gesture":{"gesture_kind":"swipe","direction":"left"},"confidence":0.850,"timestamp_ms":4100}}}
+EVENT {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-4","sequence":3,"timestamp_ms":7600,"payload":{"event_kind":"gesture","event":{"gesture":{"gesture_kind":"hold","duration_ms":600},"confidence":0.800,"timestamp_ms":7600}}}
+EVENT {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-5","sequence":4,"timestamp_ms":9060,"payload":{"event_kind":"gesture","event":{"gesture":{"gesture_kind":"tap"},"confidence":0.800,"timestamp_ms":9060}}}

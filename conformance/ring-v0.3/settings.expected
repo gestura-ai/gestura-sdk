@@ -1,0 +1,8 @@
+# device-core 1.1 / wire 0.3.0
+CFGREAD ff 01 0f 00 hid=0
+CFGREAD 80 00 70 00 hid=0
+CFGREAD ff 00 70 00 hid=0
+CFGREAD ff 00 0c 00 hid=0
+EVENT {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-1","sequence":0,"timestamp_ms":2000,"payload":{"event_kind":"gesture","event":{"gesture":{"gesture_kind":"swipe","direction":"right"},"confidence":0.850,"timestamp_ms":2000}}}
+CFGREAD ff 00 40 00 hid=0
+EVENT {"protocol_version":"0.3.0","message_kind":"event","message_id":"fw-2","sequence":1,"timestamp_ms":7000,"payload":{"event_kind":"gesture","event":{"gesture":{"gesture_kind":"hold","duration_ms":1000},"confidence":0.800,"timestamp_ms":7000}}}

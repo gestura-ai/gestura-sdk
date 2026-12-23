@@ -1,0 +1,13 @@
+# The sensitivity byte runs from 0 to 255, and 80 is the middle: writing the
+# default changes nothing.
+CFG 80 00 ff 01
+T 1000
+IMU 0 0 1000 0 0 0
+T 2000
+IMU 0 0 1600 0 0 0
+T 2400
+IMU 0 0 1600 0 0 0
+T 3000
+IMU 0 0 899 0 0 0
+T 3400
+IMU 0 0 899 0 0 0
