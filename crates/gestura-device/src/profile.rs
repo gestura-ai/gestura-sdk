@@ -268,6 +268,8 @@ pub enum Pattern {
     Error,
     Tick,
     DoubleTick,
+    /// One steady buzz.
+    Alert,
     Waveform,
     /// Generic pulse; devices may approximate it with a tick.
     Custom,

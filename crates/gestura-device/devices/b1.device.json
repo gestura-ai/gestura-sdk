@@ -20,8 +20,8 @@
     { "id": "motion", "kind": "motion", "label": "Motion" }
   ],
   "haptics": {
-    "patterns": ["confirm", "error", "tick", "double_tick", "waveform", "custom"],
-    "pattern_ms": { "confirm": 100, "error": 145, "tick": 15, "double_tick": 80, "custom": 15 },
+    "patterns": ["confirm", "error", "tick", "double_tick", "alert", "waveform", "custom"],
+    "pattern_ms": { "confirm": 100, "error": 145, "tick": 15, "double_tick": 80, "alert": 500, "custom": 15 },
     "waveform": {
       "max_samples": 1024,
       "default_rate_hz": 8000,

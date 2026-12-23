@@ -6,6 +6,9 @@ the protocol version they implement.
 
 ## [Unreleased]
 
+### Added
+- Haptic pattern `alert`: one steady buzz of half a second, in `SemanticHapticPattern`, the device files, the B1's file, the shared ring cases and the TypeScript SDK (`sendHaptic("alert")`). A ring whose firmware doesn't know it answers with an error and plays nothing. Rust code that matches on every pattern needs one more arm.
+
 ## [0.4.1] - 2026-12-23
 
 ### Added
