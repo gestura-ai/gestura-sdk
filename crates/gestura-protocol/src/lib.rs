@@ -220,9 +220,14 @@ pub enum DegradedMode {
 /// Writes an `anyOf` with one entry as that entry.
 #[cfg(feature = "schema")]
 fn only_choice(schema: &mut schemars::Schema) {
-    if let Some(serde_json::Value::Array(choices)) = schema.remove("anyOf") {
-        for (key, value) in choices.iter().filter_map(|c| c.as_object()).flatten() {
-            schema.insert(key.clone(), value.clone());
+    let only = match schema.get("anyOf").and_then(|c| c.as_array()) {
+        Some(choices) if choices.len() == 1 => choices[0].as_object().cloned(),
+        _ => None,
+    };
+    if let Some(only) = only {
+        schema.remove("anyOf");
+        for (key, value) in only {
+            schema.insert(key, value);
         }
     }
 }
