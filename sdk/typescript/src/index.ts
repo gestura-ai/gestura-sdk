@@ -58,7 +58,16 @@ export interface SensorFrame {
  */
 export type TrustState = "discovered" | "bonded" | "enrolled" | "attested" | "revoked";
 
-export type DegradedMode = "low_battery" | "sensor_fault" | "firmware_mismatch" | "operator_blocked";
+/**
+ * What a device reports as wrong with itself. A newer device may send a word
+ * that isn't listed here: show it as a problem that the device reports.
+ */
+export type DegradedMode =
+  | "low_battery"
+  | "sensor_fault"
+  | "firmware_mismatch"
+  | "operator_blocked"
+  | (string & {});
 
 export interface BatterySnapshot {
   level_percent: number;
