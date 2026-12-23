@@ -15,6 +15,7 @@ the protocol version they implement.
 - Releases: the `Release` workflow builds the packages, signs them with GitHub's build provenance and prepares a draft.
 
 ### Fixed
+- A state message with a word in `degraded_modes` that the SDK doesn't know is read, and the word is kept (`DegradedMode::Other`). Before, the whole message was lost.
 - Custom waveforms reach the ring. A long haptic command now goes out as several writes that the ring joins; before, it was one write that Bluetooth can't carry. A TypeScript transport can say how much one write takes with `maxWriteLength`.
 - `docs/PROTOCOL.md` said long writes carry waveform commands, and that haptics need an enrolled host. It now says what ring firmware 0.2.0 does.
 
