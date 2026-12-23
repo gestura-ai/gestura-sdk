@@ -485,6 +485,19 @@
           ]
         },
         {
+          "description": "One steady buzz of half a second. A ring whose firmware doesn't know\nit answers with an error and plays nothing.",
+          "type": "object",
+          "properties": {
+            "pattern_kind": {
+              "type": "string",
+              "const": "alert"
+            }
+          },
+          "required": [
+            "pattern_kind"
+          ]
+        },
+        {
           "type": "object",
           "properties": {
             "data": {

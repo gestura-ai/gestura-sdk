@@ -58,7 +58,7 @@ Pythonic naming, identical semantics:
 | `GesturaRing.open({transport})` | `await GesturaRing.open(transport)` / `async with GesturaRing(transport)` |
 | `ring.addEventListener("doubletap", fn)` | `ring.on("doubletap", fn)` + `async for ev in ring.events("gesture", "battery")` |
 | event names `tap, doubletap, holdstart, holdend, swipeleft, swiperight, rotatecw, rotateccw, gesture, sensorframe, battery, ack` | same lowercase names (contract-governed; from PROTOCOL.md) |
-| `sendHaptic("tick")` | `await ring.send_haptic("tick")` — `confirm/error/tick/doubleTick` |
+| `sendHaptic("tick")` | `await ring.send_haptic("tick")` — `confirm/error/tick/doubleTick/alert` |
 | `sendWaveform(int16[], rate)` | `await ring.send_waveform(samples, rate_hz)` (≤1024 samples, device FIFO) |
 | `enableSensorStream(true)` | `await ring.enable_sensor_stream(True)` (C3, bonded-gated device-side) |
 | `takeOverHid()` | `await ring.take_over_hid()` |

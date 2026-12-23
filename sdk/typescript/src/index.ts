@@ -27,8 +27,11 @@ export { MockTransport } from "./transport.js";
 export { loadWasm } from "./wasm.js";
 export type { GesturaWasm, RingUuids } from "./wasm.js";
 
-/** Semantic haptic patterns (ratified v0.3 vocabulary). */
-export type HapticPattern = "confirm" | "error" | "tick" | "doubleTick";
+/**
+ * Semantic haptic patterns. `alert` is one steady buzz of half a second; a ring
+ * whose firmware doesn't know it answers with an error and plays nothing.
+ */
+export type HapticPattern = "confirm" | "error" | "tick" | "doubleTick" | "alert";
 
 /** Decoded C3 raw sensor sample (accel mg, gyro deci-dps). */
 export interface SensorSample {

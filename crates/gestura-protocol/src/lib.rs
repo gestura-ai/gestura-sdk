@@ -17,6 +17,9 @@
 //! now [`DeviceEvent`] / [`DeviceCommand`]; the `Simulator*` names remain as
 //! deprecated aliases for one release (wire unchanged).
 //!
+//! Haptic pattern `alert` added 2026-12-23 (user decision). It adds a word and
+//! changes nothing else on the wire.
+//!
 //! v0.2.0 (2026-07-02): haptic vocabulary ratified as
 //! {Confirm, Error, Tick, DoubleTick, Waveform} (user decision; firmware
 //! renamed to match in its commit `d4eb83c`). `success`/`notify` are accepted
@@ -318,6 +321,9 @@ pub enum SemanticHapticPattern {
     #[serde(alias = "notify")]
     Tick,
     DoubleTick,
+    /// One steady buzz of half a second. A ring whose firmware doesn't know
+    /// it answers with an error and plays nothing.
+    Alert,
     Waveform {
         /// Base64-encoded samples: 12-bit two's-complement sent as int16
         /// (BOS1921 datasheet pass, 2026-07-07 — see PROTOCOL.md). Firmware
@@ -1058,6 +1064,14 @@ mod tests {
         let double_tick: SemanticHapticPattern =
             serde_json::from_value(serde_json::json!({ "pattern_kind": "double_tick" })).unwrap();
         assert_eq!(double_tick, SemanticHapticPattern::DoubleTick);
+    }
+
+    #[test]
+    fn alert_haptic_round_trips() {
+        let json = serde_json::json!({ "pattern_kind": "alert" });
+        let alert: SemanticHapticPattern = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(alert, SemanticHapticPattern::Alert);
+        assert_eq!(serde_json::to_value(alert).unwrap(), json);
     }
 
     #[test]

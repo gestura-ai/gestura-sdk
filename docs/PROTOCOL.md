@@ -103,8 +103,10 @@ host labels `tilt_*`/`twist_*` still resolve. A direction-less
 firmware rev. Confidence: firmware sends 0–255, SDK normalizes to f32 0–1.
 
 **Haptics** (`pattern_kind`): `confirm`, `error`, `tick`, `double_tick`,
-`waveform{data: base64, sample_rate_hz, intensity}`, `custom{intensity,
-duration_ms}`. Read-aliases for v0.1.0 peers: `success`→confirm,
+`alert`, `waveform{data: base64, sample_rate_hz, intensity}`, `custom{intensity,
+duration_ms}`. `alert` is one steady buzz of half a second (added 2026-12-23).
+A ring whose firmware doesn't know a pattern answers `ack{status:error}` and
+plays nothing. Read-aliases for v0.1.0 peers: `success`→confirm,
 `notify`→tick. Waveform limits (from the BOS1921 datasheet pass, 2026-07-07):
 samples are **12-bit two's-complement sent as int16** (not 8-bit PCM),
 device FIFO is 1024 samples, so firmware rejects >1024 samples (2 KiB)

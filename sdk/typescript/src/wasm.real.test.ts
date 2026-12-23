@@ -61,8 +61,13 @@ describe("real WASM core", () => {
     });
     expect(written.timestamp_ms as number).toBeGreaterThan(1_577_836_800_000); // host wall clock
 
+    await ring.sendHaptic("alert");
+    expect(JSON.parse(dec.decode(transport.writes.at(-1)!.bytes))).toMatchObject({
+      payload: { command: { pattern: { pattern_kind: "alert" } } },
+    });
+
     const wseq = await ring.sendWaveform(Int16Array.from([0, 1000, -1000]), 8000, 0.8);
-    expect(wseq).toBe(2n);
+    expect(wseq).toBe(3n);
     const wave = JSON.parse(dec.decode(transport.writes.at(-1)!.bytes)) as {
       payload: { command: { pattern: { pattern_kind: string; data: string; sample_rate_hz: number } } };
     };
