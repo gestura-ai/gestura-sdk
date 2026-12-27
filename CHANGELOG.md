@@ -6,12 +6,10 @@ the protocol version they implement.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-27
+
 ### Added
 - Haptic pattern `alert`: one steady buzz of half a second, in `SemanticHapticPattern`, the device files, the B1's file, the shared ring cases and the TypeScript SDK (`sendHaptic("alert")`). A ring whose firmware doesn't know it answers with an error and plays nothing. Rust code that matches on every pattern needs one more arm.
-
-## [0.4.1] - 2026-12-23
-
-### Added
 - `gestura-device`: device files (`*.device.json`), private overlays, options, a self-description for unregistered hardware, and `DeviceLink`/`DeviceSession`, one interface for a real and a simulated device. Files for the B1 and a made-up desk dial. Design in `docs/DEVICES.md`; characteristic C4 in it is **proposed, not ratified**.
 - `crates/gestura-device/conformance/ring-v0.3/`: cases for settings and haptic commands, shared by the ring firmware and the simulator.
 - `@gestura/ring-sdk/simulator`: connects to the desktop simulator with no Bluetooth.
